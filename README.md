@@ -98,7 +98,7 @@ Switch between four widget presentations without resetting your focus session. A
 
 | Launcher | Compact | Expanded | Deep Focus |
 | :---: | :---: | :---: | :---: |
-| [Collapsed desktop launcher](work/screenshots/launcher.jpg) | [Compact widget](work/screenshots/compact-widget.jpg) | [Expanded widget](work/screenshots/expanded-widget.jpg) | <img src="assets/screenshots/deep-focus.png" alt="Deep Focus countdown" width="220"> |
+| <img src="work/screenshots/launcher.jpg" alt="Collapsed desktop launcher" width="48"> | <img src="work/screenshots/compact-widget.jpg" alt="Compact widget" width="220"> | <img src="work/screenshots/expanded-widget.jpg" alt="Expanded widget" width="220"> | <img src="assets/screenshots/deep-focus.png" alt="Deep Focus countdown" width="220"> |
 | 48 × 48 launcher | Task, deadline, progress and timer | Next step, controls and upcoming tasks | Countdown and current step |
 
 Compact is 268 logical pixels wide; Expanded and Deep Focus are 324 pixels wide. Height adapts to content within native bounds.
@@ -163,7 +163,7 @@ The PNG previews show the redesigned task workspace, Quick Capture, and Deep Foc
 
 | Dark appearance | Light appearance |
 | :---: | :---: |
-| <img src="assets/screenshots/daily.png" alt="Daily workspace in dark mode" width="480"> | [Daily workspace in light mode](work/screenshots/daily-light.jpg) |
+| <img src="assets/screenshots/daily.png" alt="Daily workspace in dark mode" width="480"> | <img src="work/screenshots/daily-light.jpg" alt="Daily workspace in light mode" width="480"> |
 
 ### Capture in seconds
 
@@ -177,7 +177,7 @@ Type `Submit assignment tomorrow 5pm` and review the parsed deadline. Press **En
 
 | Inbox | Long-term goals |
 | :---: | :---: |
-| [Inbox task review](work/screenshots/inbox.jpg) | [Long-term goals and milestones](work/screenshots/long-term.jpg) |
+| <img src="work/screenshots/inbox.jpg" alt="Inbox task review" width="480"> | <img src="work/screenshots/long-term.jpg" alt="Long-term goals and milestones" width="480"> |
 
 <details>
 <summary>More screenshots — task editor, history, settings, narrow layout and empty state</summary>
@@ -186,13 +186,13 @@ Type `Submit assignment tomorrow 5pm` and review the parsed deadline. Press **En
 
 | Task editor | History |
 | :---: | :---: |
-| [Task editor](work/screenshots/task-editor.jpg) | [Completion history](work/screenshots/history.jpg) |
+| <img src="work/screenshots/task-editor.jpg" alt="Task editor" width="480"> | <img src="work/screenshots/history.jpg" alt="Completion history" width="480"> |
 
 | Settings | Narrow workspace |
 | :---: | :---: |
-| [Application settings](work/screenshots/settings.jpg) | [Daily workspace in a narrow window](work/screenshots/daily-narrow.jpg) |
+| <img src="work/screenshots/settings.jpg" alt="Application settings" width="480"> | <img src="work/screenshots/daily-narrow.jpg" alt="Daily workspace in a narrow window" width="480"> |
 
-[MyFocus empty state](work/screenshots/empty-state.jpg)
+<img src="work/screenshots/empty-state.jpg" alt="MyFocus empty state" width="680">
 
 </details>
 
