@@ -98,7 +98,7 @@ Switch between four widget presentations without resetting your focus session. A
 
 | Launcher | Compact | Expanded | Deep Focus |
 | :---: | :---: | :---: | :---: |
-| <img src="work/screenshots/launcher.jpg" alt="Collapsed desktop launcher" width="48"> | <img src="work/screenshots/compact-widget.jpg" alt="Compact widget" width="220"> | <img src="work/screenshots/expanded-widget.jpg" alt="Expanded widget" width="220"> | <img src="assets/screenshots/deep-focus.png" alt="Deep Focus countdown" width="220"> |
+| <img src="assets/screenshots/launcher.png" alt="Collapsed desktop launcher" width="48"> | <img src="assets/screenshots/compact-widget.png" alt="Compact widget" width="220"> | <img src="assets/screenshots/expanded-widget.png" alt="Expanded widget" width="220"> | <img src="assets/screenshots/deep-focus.png" alt="Deep Focus countdown" width="220"> |
 | 48 × 48 launcher | Task, deadline, progress and timer | Next step, controls and upcoming tasks | Countdown and current step |
 
 Compact is 268 logical pixels wide; Expanded and Deep Focus are 324 pixels wide. Height adapts to content within native bounds.
@@ -157,13 +157,13 @@ The published installers are unsigned; Windows may show an unknown-publisher war
 
 ## Screenshots
 
-The PNG previews show the redesigned task workspace, Quick Capture, and Deep Focus. They were captured before the Alive release. The linked Windows captures cover additional screens. The v0.3.0 additions are described above.
+These screenshots show the current app interface with sample tasks. They are captured at double resolution as PNGs, with the pointer and click highlights out of frame. The settings capture uses the browser preview, where native desktop controls are inactive.
 
 ### Graphite & Sage workspace
 
 | Dark appearance | Light appearance |
 | :---: | :---: |
-| <img src="assets/screenshots/daily.png" alt="Daily workspace in dark mode" width="480"> | <img src="work/screenshots/daily-light.jpg" alt="Daily workspace in light mode" width="480"> |
+| <img src="assets/screenshots/daily.png" alt="Daily workspace in dark mode" width="480"> | <img src="assets/screenshots/daily-light.png" alt="Daily workspace in light mode" width="480"> |
 
 ### Capture in seconds
 
@@ -177,7 +177,7 @@ Type `Submit assignment tomorrow 5pm` and review the parsed deadline. Press **En
 
 | Inbox | Long-term goals |
 | :---: | :---: |
-| <img src="work/screenshots/inbox.jpg" alt="Inbox task review" width="480"> | <img src="work/screenshots/long-term.jpg" alt="Long-term goals and milestones" width="480"> |
+| <img src="assets/screenshots/inbox.png" alt="Inbox task review" width="480"> | <img src="assets/screenshots/long-term.png" alt="Long-term goals and milestones" width="480"> |
 
 <details>
 <summary>More screenshots — task editor, history, settings, narrow layout and empty state</summary>
@@ -186,13 +186,13 @@ Type `Submit assignment tomorrow 5pm` and review the parsed deadline. Press **En
 
 | Task editor | History |
 | :---: | :---: |
-| <img src="work/screenshots/task-editor.jpg" alt="Task editor" width="480"> | <img src="work/screenshots/history.jpg" alt="Completion history" width="480"> |
+| <img src="assets/screenshots/task-editor.png" alt="Task editor" width="480"> | <img src="assets/screenshots/history.png" alt="Completion history" width="480"> |
 
 | Settings | Narrow workspace |
 | :---: | :---: |
-| <img src="work/screenshots/settings.jpg" alt="Application settings" width="480"> | <img src="work/screenshots/daily-narrow.jpg" alt="Daily workspace in a narrow window" width="480"> |
+| <img src="assets/screenshots/settings.png" alt="Application settings" width="480"> | <img src="assets/screenshots/daily-narrow.png" alt="Daily workspace in a narrow window" width="480"> |
 
-<img src="work/screenshots/empty-state.jpg" alt="MyFocus empty state" width="680">
+<img src="assets/screenshots/empty-state.png" alt="MyFocus empty state" width="680">
 
 </details>
 
