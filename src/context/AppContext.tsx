@@ -31,7 +31,8 @@ import {
   currentPlan, isEligible, MINUTE_MS, tomorrowMorning,
 } from '../services/workflowService';
 import { urgencyService } from '../services/urgencyService';
-import { appReducer } from './appReducer';
+import { appReducer, reduceLiveApp } from './appReducer';
+import { AdaptiveFeedback } from '../services/adaptiveIconService';
 import { resolveWidgetPresentation } from '../services/presentationService';
 
 /* ------------------------------------------------------------------ *
@@ -58,6 +59,7 @@ export type NewGoalInput = {
 
 interface AppContextValue {
   state: AppState;
+  adaptiveFeedback?: AdaptiveFeedback;
   /** Ticks every 30s so deadline labels and urgency stay live without per-row timers. */
   now: number;
 
@@ -152,7 +154,7 @@ function buildTask(input: NewTaskInput): DailyTask | undefined {
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(appReducer, undefined, persistenceService.load);
+  const [{ state, adaptiveFeedback }, dispatch] = useReducer(reduceLiveApp, undefined, () => ({ state: persistenceService.load() }));
   const [viewMode, setViewModeState] = useState<ViewMode>('collapsed');
   const [widgetOverride, setWidgetOverride] = useState<WidgetPresentation>();
   const widgetPresentation = resolveWidgetPresentation(state.settings, state.focusSession, widgetOverride);
@@ -428,6 +430,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const value: AppContextValue = {
     state,
+    adaptiveFeedback,
     now,
     viewMode,
     setViewMode: changeView,

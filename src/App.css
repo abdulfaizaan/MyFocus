@@ -5,7 +5,8 @@
    -------------------------------------------------------------------------- */
 
 :root {
-  color-scheme: light;
+  /* Keep the WebView canvas transparent. Native controls opt into a scheme below. */
+  color-scheme: normal;
 
   /* Neutral ramp — warm-neutral greys, not blue-greys */
   --bg: #f6f5f0;
@@ -72,7 +73,6 @@
 }
 
 :root[data-theme="dark"] {
-  color-scheme: dark;
 
   --bg: #111416;
   --bg-sunken: #171a1d;
@@ -135,6 +135,14 @@ html,
 body,
 #root {
   height: 100%;
+  background: transparent;
+}
+
+.shell, .adaptive-widget, .capture-sheet, .modal {
+  color-scheme: light;
+}
+:root[data-theme="dark"] :is(.shell, .adaptive-widget, .capture-sheet, .modal) {
+  color-scheme: dark;
 }
 
 body {
@@ -1469,6 +1477,7 @@ select.input {
 /* Daily planning, capture, and sessions. */
 .app-surface {
   height: 100%;
+  background: transparent;
 }
 
 .app-surface[aria-hidden="true"] {
@@ -1756,12 +1765,54 @@ select.input {
 
 /* Adaptive widget */
 
-.widget-root, .widget-logo-root { width: 100%; height: 100%; }
+.widget-root, .widget-logo-root { width: 100%; height: 100%; background: transparent; }
 .widget-logo-root { display: grid; place-items: center; }
 .widget-logo { width: 44px; height: 44px; position: relative; display: grid; place-items: center; border-radius: 14px; background: var(--panel); border: 1px solid var(--focus-border); color: var(--accent); transition: background var(--ease), transform var(--ease); }
 .widget-logo:hover { background: var(--focus-surface); }
 .widget-logo:active { transform: scale(.95); }
-.launcher-status { position: absolute; right: 6px; bottom: 6px; width: 7px; height: 7px; background: var(--accent); border-radius: 50%; border: 1px solid var(--panel); }
+.alive-icon {
+  display: block;
+  flex: none;
+  color: var(--alive-light);
+  --alive-alert: var(--alive-alert-light);
+}
+:root[data-theme="dark"] .alive-icon { color: var(--alive-dark); --alive-alert: var(--alive-alert-dark); }
+.alive-icon[data-appearance="static"] { color: var(--accent); }
+.alive-ring { color: var(--alive-ring-light); }
+:root[data-theme="dark"] .alive-ring { color: var(--alive-ring-dark); }
+.alive-icon__enlarge { transform: translate(16px, 16px) scale(1.52) translate(-16px, -16px); }
+.alive-icon__motion, .alive-icon__body { transform-box: view-box; transform-origin: center; }
+.alive-icon__alert circle { fill: var(--alive-alert); stroke: var(--panel); stroke-width: .85; }
+.alive-icon__alert path { fill: none; stroke: var(--panel); stroke-width: 1.1; stroke-linecap: round; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .alive-icon[data-motion], .alive-icon[data-motion] .alive-ring { transition: color 220ms ease; }
+  .alive-icon[data-motion] .alive-ring__value { transition: stroke-dashoffset 360ms linear, opacity 200ms ease; }
+  .alive-icon[data-motion][data-cue="pulse"] .alive-icon__motion { animation: alive-pulse 390ms ease both; }
+  .alive-icon[data-motion][data-cue="shake"] .alive-icon__motion { animation: alive-shake 350ms ease both; }
+  .alive-icon[data-motion][data-feedback] .alive-icon__motion { animation: alive-success 350ms ease both; }
+  .alive-icon[data-motion] .alive-icon__body[data-breathe] { animation: alive-breathe 6s ease-in-out infinite; }
+}
+@keyframes alive-pulse { 50% { transform: scale(1.1); } }
+@keyframes alive-shake { 25% { transform: translateX(-.85px); } 65% { transform: translateX(.85px); } }
+@keyframes alive-success { 30% { transform: scale(1.13); } }
+@keyframes alive-breathe { 50% { transform: scale(1.075); } }
+
+.alive-studio { border-top: 1px solid var(--line); margin-top: var(--s2); padding: var(--s4); }
+.alive-studio__header { display: flex; gap: var(--s3); align-items: center; justify-content: space-between; margin-bottom: var(--s3); flex-wrap: wrap; }
+.alive-studio__header h3 { font-size: 14px; font-weight: 670; }
+.alive-studio__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .88fr); gap: var(--s4); }
+.alive-studio__preferences { display: grid; align-content: start; gap: var(--s2); }
+.alive-field { display: grid; gap: var(--s1); color: var(--ink-2); font-size: 12px; }
+.alive-field > select { width: 100%; }
+.alive-switch { display: flex; align-items: center; gap: var(--s2); min-height: 23px; font-size: 13px; cursor: pointer; }
+.alive-switch > input { width: 15px; height: 15px; accent-color: var(--accent); }
+.alive-studio__preview { display: grid; align-content: start; gap: var(--s2); background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--r3); padding: var(--s3); }
+.alive-studio__sample { min-height: 128px; display: grid; justify-items: center; align-content: center; gap: var(--s2); text-align: center; }
+.alive-studio__sample output { color: var(--ink-2); font-size: 12px; }
+.alive-studio__tile { width: 63px; height: 63px; display: grid; place-items: center; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 18px; }
+.alive-studio .range { width: 100%; }
+@media (max-width: 620px) { .alive-studio__grid { grid-template-columns: minmax(0, 1fr); } }
 .adaptive-widget { width: 324px; height: 100%; border: 1px solid var(--line-strong); border-radius: 17px; overflow: hidden; background: var(--panel); }
 .adaptive-widget[data-presentation="compact"] { width: 268px; }
 .adaptive-widget[data-presentation="deep"] { border-color: var(--focus-border); }

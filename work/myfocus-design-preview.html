@@ -1,0 +1,317 @@
+<div id="myfocus-design-preview" aria-label="MyFocus desktop redesign">
+  <div class="mf-window">
+    <aside class="mf-rail">
+      <div class="mf-brand"><span class="mf-mark" aria-hidden="true"><i data-lucide="focus"></i></span> MyFocus</div>
+      <nav class="mf-nav" aria-label="MyFocus views">
+        <button type="button" data-view="daily" aria-current="page"><i data-lucide="layout-dashboard" aria-hidden="true"></i><span>Daily</span></button>
+        <button type="button" data-view="goals"><i data-lucide="target" aria-hidden="true"></i><span>Long-term</span></button>
+        <button type="button" data-view="settings"><i data-lucide="settings" aria-hidden="true"></i><span>Settings</span></button>
+      </nav>
+      <button type="button" class="mf-dock" data-view="widget"><i data-lucide="panels-top-left" aria-hidden="true"></i><span>Widget</span></button>
+    </aside>
+
+    <main class="mf-main">
+      <section data-screen="daily">
+        <header class="mf-heading">
+          <h2>Daily</h2>
+          <button class="mf-secondary" type="button" data-capture><i data-lucide="plus" aria-hidden="true"></i> Quick capture</button>
+        </header>
+        <div class="mf-hero" aria-label="Focus card">
+          <div class="mf-hero-content" data-hero>
+            <div class="mf-meta"><span class="mf-focus-label"><span></span> Focus now</span><span class="mf-deadline" data-due>Due in 2 hours</span></div>
+            <h3 data-task>Draft the project outline</h3>
+            <p class="mf-task-detail" data-detail>Decide the structure and write the opening section.</p>
+            <div class="mf-actions">
+              <button type="button" class="mf-primary" data-timer><i data-lucide="play" aria-hidden="true"></i><span data-timer-label>Focus for 25 min</span></button>
+              <button type="button" class="mf-secondary" data-complete><i data-lucide="check" aria-hidden="true"></i> Complete</button>
+            </div>
+          </div>
+        </div>
+        <div class="mf-list-heading"><h3>Today</h3><span data-count>2 up next</span></div>
+        <ul class="mf-list" data-queue></ul>
+        <div class="mf-capture" hidden>
+          <form class="mf-capture-panel" aria-label="Quick capture">
+            <div class="mf-list-heading"><h3>Quick capture</h3><button type="button" class="mf-icon" aria-label="Close quick capture" data-close><i data-lucide="x" aria-hidden="true"></i></button></div>
+            <label for="mf-preview-task-title">Task title</label>
+            <input id="mf-preview-task-title" autocomplete="off" placeholder="What needs doing?" required maxlength="100">
+            <button type="submit" class="mf-primary">Add to Today</button>
+          </form>
+        </div>
+      </section>
+
+      <section data-screen="goals" hidden>
+        <header class="mf-heading"><h2>Long-term</h2></header>
+        <div class="mf-goal">
+          <div class="mf-list-heading"><h3>Ship the portfolio</h3><strong data-progress-label>50%</strong></div>
+          <div class="mf-meter" role="progressbar" aria-label="Portfolio progress" aria-valuenow="50"><span></span></div>
+          <ul class="mf-list">
+            <li><label><input type="checkbox" data-milestone checked> Choose three projects</label></li>
+            <li><label><input type="checkbox" data-milestone checked> Gather visual assets</label></li>
+            <li><label><input type="checkbox" data-milestone> Write case studies</label></li>
+            <li><label><input type="checkbox" data-milestone> Publish the portfolio</label></li>
+          </ul>
+        </div>
+      </section>
+
+      <section data-screen="settings" hidden>
+        <header class="mf-heading"><h2>Settings</h2></header>
+        <div class="mf-settings">
+          <div><label for="mf-preview-theme">Appearance</label><span>Applies to the app and widget</span></div>
+          <select id="mf-preview-theme" data-theme-picker aria-label="Appearance">
+            <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
+          </select>
+        </div>
+        <div class="mf-settings">
+          <div><label for="mf-preview-motion">Reduce motion</label><span>Show view changes without slides or fades</span></div>
+          <input id="mf-preview-motion" type="checkbox" data-motion>
+        </div>
+      </section>
+
+      <section data-screen="widget" hidden>
+        <header class="mf-heading"><h2>Widget</h2></header>
+        <div class="mf-widget-stage">
+          <div class="mf-widget" aria-label="Floating widget">
+            <div class="mf-widget-bar"><strong>MyFocus</strong><button type="button" class="mf-icon" data-view="daily" aria-label="Open full app"><i data-lucide="arrow-up-right" aria-hidden="true"></i></button></div>
+            <div class="mf-widget-content" data-hero>
+              <div class="mf-meta"><span class="mf-focus-label"><span></span> Focus now</span><span class="mf-deadline" data-due>Due in 2 hours</span></div>
+              <h3 data-task>Draft the project outline</h3>
+              <div class="mf-actions">
+                <button type="button" class="mf-primary" data-timer><i data-lucide="play" aria-hidden="true"></i><span data-timer-label>Focus for 25 min</span></button>
+                <button type="button" class="mf-secondary" data-complete>Complete</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<style>
+  #myfocus-design-preview {
+    color-scheme: light dark;
+    --canvas: light-dark(#f3f3ef, #141715);
+    --rail: light-dark(#fafaf7, #191c1a);
+    --surface: light-dark(#fdfdfb, #202522);
+    --ink: light-dark(#202722, #eef1ed);
+    --subtle: light-dark(#58645d, #bac4bb);
+    --line: light-dark(#d8dfd8, #343d37);
+    --select: light-dark(#e1e9df, #2a352d);
+    --accent: light-dark(#365d48, #afd3b7);
+    --amber: light-dark(#805021, #e5c093);
+    --hero-start: light-dark(#f6f6f2, #242a27);
+    --hero-middle: light-dark(#ebefe8, #26322b);
+    --hero-end: light-dark(#dce9dc, #284838);
+    --button-fill: light-dark(#365843, #b2d2b7);
+    --button-ink: light-dark(#fff, #18251c);
+    --raised-shadow: light-dark(#243528, #090c0a);
+    --gradient-strength: 78%;
+    --motion: 240ms;
+    --ease: cubic-bezier(.2,.72,.2,1);
+    color: var(--ink);
+    font: 14px/1.45 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  }
+  #myfocus-design-preview[data-theme="light"] { color-scheme: light; }
+  #myfocus-design-preview[data-theme="dark"] { color-scheme: dark; }
+  #myfocus-design-preview *, #myfocus-design-preview *::before, #myfocus-design-preview *::after { box-sizing: border-box; }
+  #myfocus-design-preview [hidden] { display: none !important; }
+  #myfocus-design-preview :is(h2,h3,p,ul) { margin: 0; }
+  #myfocus-design-preview ul { list-style: none; padding: 0; }
+  #myfocus-design-preview button, #myfocus-design-preview input, #myfocus-design-preview select { font: inherit; }
+  #myfocus-design-preview button { cursor: pointer; color: inherit; }
+  #myfocus-design-preview button:disabled { opacity: .52; cursor: default; }
+  #myfocus-design-preview :is(button,input,select):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  #myfocus-design-preview .mf-window { display: grid; grid-template-columns: 176px minmax(0,1fr); min-height: 550px; border: 1px solid var(--line); border-radius: 22px; overflow: hidden; background: var(--canvas); }
+  #myfocus-design-preview .mf-rail { display: flex; flex-direction: column; gap: 26px; background: var(--rail); padding: 22px 12px 16px; border-inline-end: 1px solid var(--line); }
+  #myfocus-design-preview .mf-brand { display: flex; align-items: center; gap: 9px; padding-inline: 6px; font-size: 16px; font-weight: 650; letter-spacing: -.025em; white-space: nowrap; }
+  #myfocus-design-preview .mf-mark { inline-size: 29px; block-size: 29px; display: grid; place-items: center; border-radius: 9px; background: var(--button-fill); color: var(--button-ink); }
+  #myfocus-design-preview .mf-nav { display: grid; gap: 4px; }
+  #myfocus-design-preview .mf-nav button, #myfocus-design-preview .mf-dock { display: flex; gap: 10px; align-items: center; min-height: 40px; background: none; border: 0; border-radius: 10px; width: 100%; padding: 7px 10px; color: var(--subtle); text-align: start; white-space: nowrap; transition: color var(--motion) var(--ease), background-color var(--motion) var(--ease); }
+  #myfocus-design-preview .mf-dock { margin-top: auto; }
+  #myfocus-design-preview :is(.mf-nav button,.mf-dock):hover { background: var(--canvas); color: var(--ink); }
+  #myfocus-design-preview [aria-current="page"] { background: var(--select) !important; color: var(--ink) !important; }
+  #myfocus-design-preview [aria-current="page"] svg { color: var(--accent); }
+  #myfocus-design-preview .mf-main { position: relative; min-width: 0; padding: clamp(18px, 4vw, 44px); }
+  #myfocus-design-preview .mf-heading { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+  #myfocus-design-preview .mf-heading h2 { font-size: clamp(27px, 4.2vw, 42px); font-weight: 650; letter-spacing: -.045em; }
+  #myfocus-design-preview :is(.mf-primary,.mf-secondary,.mf-icon) { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 13px; font-weight: 600; transition: translate var(--motion) var(--ease), box-shadow var(--motion) var(--ease), background-color var(--motion) var(--ease); }
+  #myfocus-design-preview .mf-icon { width: 36px; min-height: 36px; padding: 0; }
+  #myfocus-design-preview .mf-primary { color: var(--button-ink); background: var(--button-fill); border-color: transparent; }
+  #myfocus-design-preview :is(.mf-primary,.mf-secondary,.mf-icon):hover:not(:disabled) { translate: 0 -1px; box-shadow: 0 3px 8px color-mix(in srgb,var(--raised-shadow) 16%,transparent); }
+  #myfocus-design-preview :is(.mf-primary,.mf-secondary,.mf-icon):active:not(:disabled) { translate: 0 0; }
+  #myfocus-design-preview .mf-hero { overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: linear-gradient(112deg,var(--hero-start) 8%,var(--hero-middle) 58%,color-mix(in srgb,var(--hero-end) var(--gradient-strength),var(--hero-middle))); }
+  #myfocus-design-preview .mf-hero-content { padding: clamp(18px,4vw,34px); position: relative; }
+  #myfocus-design-preview .mf-meta { display: flex; gap: 10px 13px; align-items: center; flex-wrap: wrap; }
+  #myfocus-design-preview .mf-focus-label { display: inline-flex; align-items: center; gap: 7px; color: var(--accent); font-size: 12px; font-weight: 650; }
+  #myfocus-design-preview .mf-focus-label > span { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  #myfocus-design-preview .mf-deadline { color: var(--amber); font-size: 12px; }
+  #myfocus-design-preview .mf-hero h3 { margin-top: 13px; font-size: clamp(24px,4vw,38px); letter-spacing: -.042em; line-height: 1.12; max-width: 15em; text-wrap: balance; }
+  #myfocus-design-preview .mf-task-detail { margin-top: 10px; color: var(--subtle); max-width: 30em; }
+  #myfocus-design-preview .mf-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 22px; align-items: center; }
+  #myfocus-design-preview .mf-list-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 27px 0 10px; }
+  #myfocus-design-preview .mf-list-heading h3 { font-size: 17px; letter-spacing: -.025em; }
+  #myfocus-design-preview .mf-list-heading > span, #myfocus-design-preview .mf-list li > small { color: var(--subtle); font-size: 12px; }
+  #myfocus-design-preview .mf-list { display: grid; gap: 7px; }
+  #myfocus-design-preview .mf-list li { min-width: 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 13px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); }
+  #myfocus-design-preview .mf-list label { display: flex; align-items: center; gap: 8px; }
+  #myfocus-design-preview :is(.mf-list,.mf-settings) input { accent-color: var(--accent); inline-size: 17px; block-size: 17px; }
+  #myfocus-design-preview .mf-goal { padding: 20px; border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(120deg,var(--surface),var(--hero-middle)); }
+  #myfocus-design-preview .mf-goal .mf-list-heading, #myfocus-design-preview .mf-capture-panel .mf-list-heading { margin: 0; }
+  #myfocus-design-preview .mf-goal strong { font-size: 23px; color: var(--accent); }
+  #myfocus-design-preview .mf-meter { height: 7px; border-radius: 99px; background: var(--line); margin: 13px 0 19px; overflow: hidden; }
+  #myfocus-design-preview .mf-meter > span { display: block; width: 50%; height: 100%; border-radius: inherit; background: var(--accent); transition: width var(--motion) var(--ease); }
+  #myfocus-design-preview .mf-settings { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 17px 1px; border-bottom: 1px solid var(--line); }
+  #myfocus-design-preview .mf-settings label { display: block; font-weight: 620; }
+  #myfocus-design-preview .mf-settings span { display: block; color: var(--subtle); font-size: 12px; margin-top: 3px; }
+  #myfocus-design-preview :is(.mf-settings select,.mf-capture input) { min-width: 0; min-height: 39px; border: 1px solid var(--line); color: var(--ink); background: var(--surface); border-radius: 9px; padding: 7px 10px; }
+  #myfocus-design-preview .mf-widget-stage { min-height: 300px; display: grid; place-items: center; padding: 18px; border-radius: 18px; background: linear-gradient(135deg,var(--canvas),var(--hero-middle)); }
+  #myfocus-design-preview .mf-widget { inline-size: min(100%,340px); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: linear-gradient(135deg,var(--surface),var(--hero-middle)); box-shadow: 0 13px 30px color-mix(in srgb,var(--raised-shadow) 25%,transparent); }
+  #myfocus-design-preview .mf-widget-bar { display: flex; justify-content: space-between; align-items: center; padding: 7px 11px 7px 15px; background: var(--rail); border-bottom: 1px solid var(--line); }
+  #myfocus-design-preview .mf-widget-content { padding: 16px; }
+  #myfocus-design-preview .mf-widget h3 { margin-top: 8px; font-size: 21px; letter-spacing: -.03em; line-height: 1.2; }
+  #myfocus-design-preview .mf-capture { position: absolute; inset: 0; display: grid; place-items: center; z-index: 2; background: color-mix(in srgb,var(--canvas) 72%,transparent); padding: 16px; }
+  #myfocus-design-preview .mf-capture-panel { width: min(370px,100%); display: grid; gap: 10px; padding: 17px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: 0 10px 28px color-mix(in srgb,var(--raised-shadow) 24%,transparent); }
+  #myfocus-design-preview .mf-capture-panel > button:last-child { justify-self: end; }
+  #myfocus-design-preview [data-enter] { animation: mf-page-enter var(--motion) var(--ease) both; }
+  #myfocus-design-preview .mf-widget-stage [data-enter] { animation-name: mf-widget-enter; }
+  #myfocus-design-preview[data-reduce] [data-enter] { animation: none; }
+  #myfocus-design-preview[data-reduce] * { transition: none !important; }
+  @keyframes mf-page-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes mf-widget-enter { from { opacity: 0; transform: translateY(9px) scale(.975); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  @media (max-width: 600px) {
+    #myfocus-design-preview .mf-window { grid-template-columns: minmax(0,1fr); min-height: 0; }
+    #myfocus-design-preview .mf-rail { flex-direction: row; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px; border-inline-end: 0; border-bottom: 1px solid var(--line); }
+    #myfocus-design-preview .mf-brand { margin-right: auto; }
+    #myfocus-design-preview .mf-nav { display: flex; order: 3; width: 100%; }
+    #myfocus-design-preview .mf-nav button { width: auto; }
+    #myfocus-design-preview .mf-dock { width: auto; margin: 0; }
+    #myfocus-design-preview .mf-main { padding: 15px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #myfocus-design-preview [data-enter] { animation: none; }
+    #myfocus-design-preview * { transition: none !important; }
+  }
+</style>
+
+<script>
+(() => {
+  const root = document.getElementById('myfocus-design-preview');
+  const screens = [...root.querySelectorAll('[data-screen]')];
+  const controls = [...root.querySelectorAll('[data-view]')];
+  const capture = root.querySelector('.mf-capture');
+  const form = capture.querySelector('form');
+  const field = form.querySelector('input');
+  const queue = root.querySelector('[data-queue]');
+  const timerButtons = [...root.querySelectorAll('[data-timer]')];
+  const completeButtons = [...root.querySelectorAll('[data-complete]')];
+  const milestones = [...root.querySelectorAll('[data-milestone]')];
+  const tasks = [
+    { title: 'Draft the project outline', detail: 'Decide the structure and write the opening section.', due: 'Due in 2 hours' },
+    { title: 'Review wireframe notes', detail: 'Turn feedback into an actionable checklist.', due: 'Today' },
+    { title: 'Send the design update', detail: 'Share the decisions and next steps.', due: 'Tomorrow' }
+  ];
+  let endAt = 0;
+  let tick;
+
+  function animate(element, name) {
+    element.removeAttribute('data-enter');
+    void element.offsetWidth;
+    element.dataset.enter = name;
+  }
+
+  function switchView(view) {
+    screens.forEach((screen) => {
+      const active = screen.dataset.screen === view;
+      if (active === !screen.hidden) return;
+      screen.hidden = !active;
+      if (active) animate(screen.querySelector('.mf-widget') || screen, view);
+    });
+    controls.forEach((button) => {
+      const selected = button.dataset.view === view && button.closest('.mf-rail');
+      if (selected) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    });
+  }
+
+  function timerText() {
+    const remaining = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+    const value = endAt ? (remaining ? Math.floor(remaining / 60) + ':' + String(remaining % 60).padStart(2, '0') + ' · End session' : 'Session finished') : 'Focus for 25 min';
+    root.querySelectorAll('[data-timer-label]').forEach((label) => { label.textContent = value; });
+    if (!remaining) clearInterval(tick);
+  }
+
+  function renderTasks(animateChange = false) {
+    const current = tasks[0];
+    root.querySelectorAll('[data-task]').forEach((node) => { node.textContent = current?.title ?? 'All caught up'; });
+    root.querySelectorAll('[data-due]').forEach((node) => { node.textContent = current?.due ?? ''; });
+    root.querySelector('[data-detail]').textContent = current?.detail ?? 'Add a task when you have something to work on.';
+    timerButtons.concat(completeButtons).forEach((button) => { button.disabled = !current; });
+    root.querySelector('[data-count]').textContent = (Math.max(tasks.length - 1, 0)) + ' up next';
+    queue.replaceChildren(...tasks.slice(1).map((task) => {
+      const row = document.createElement('li');
+      const title = document.createElement('span');
+      const due = document.createElement('small');
+      title.textContent = task.title;
+      due.textContent = task.due;
+      row.append(title, due);
+      return row;
+    }));
+    if (animateChange) root.querySelectorAll('[data-hero]').forEach((element) => animate(element, 'task'));
+  }
+
+  controls.forEach((button) => button.addEventListener('click', () => switchView(button.dataset.view)));
+  timerButtons.forEach((button) => button.addEventListener('click', () => {
+    clearInterval(tick);
+    endAt = endAt ? 0 : Date.now() + 25 * 60 * 1000;
+    timerText();
+    if (endAt) tick = setInterval(timerText, 1000);
+  }));
+  completeButtons.forEach((button) => button.addEventListener('click', () => {
+    tasks.shift();
+    endAt = 0;
+    timerText();
+    renderTasks(true);
+  }));
+  root.querySelector('[data-capture]').addEventListener('click', () => {
+    capture.hidden = false;
+    animate(form, 'capture');
+    field.focus();
+  });
+  root.querySelector('[data-close]').addEventListener('click', () => { capture.hidden = true; root.querySelector('[data-capture]').focus(); });
+  form.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') root.querySelector('[data-close]').click();
+  });
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!field.value.trim()) return;
+    tasks.push({ title: field.value.trim(), detail: 'Captured just now.', due: 'Today' });
+    form.reset();
+    root.querySelector('[data-close]').click();
+    renderTasks();
+  });
+  root.querySelector('[data-theme-picker]').addEventListener('change', (event) => {
+    root.dataset.theme = event.target.value;
+  });
+  root.querySelector('[data-motion]').addEventListener('change', (event) => {
+    root.toggleAttribute('data-reduce', event.target.checked);
+  });
+  milestones.forEach((control) => control.addEventListener('change', () => {
+    const progress = Math.round(100 * milestones.filter((milestone) => milestone.checked).length / milestones.length);
+    const meter = root.querySelector('.mf-meter');
+    meter.setAttribute('aria-valuenow', String(progress));
+    meter.firstElementChild.style.width = progress + '%';
+    root.querySelector('[data-progress-label]').textContent = progress + '%';
+  }));
+  renderTasks();
+
+  const design = { gradientStrength: 78, duration: 240 };
+  if (globalThis.Tweak) {
+    const tweak = new Tweak({ container: root, onChange: () => {
+      root.style.setProperty('--gradient-strength', design.gradientStrength + '%');
+      root.style.setProperty('--motion', design.duration + 'ms');
+    } });
+    tweak.addSlider(design, 'gradientStrength', { label: 'Gradient strength', min: 0, max: 100, unit: '%', reference: '--gradient-strength' });
+    tweak.addSlider(design, 'duration', { label: 'Switch animation', min: 100, max: 420, step: 10, unit: 'ms', reference: '--motion' });
+  }
+})();
+</script>

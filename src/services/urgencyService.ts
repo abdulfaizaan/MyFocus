@@ -4,6 +4,16 @@ const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
+export const URGENCY_HOURS = { approaching: 72, high: 24, critical: 6, imminent: 1 } as const;
+
+export function effectiveDeadline(task: DailyTask): number | undefined {
+  return task.subtasks.reduce<number | undefined>(
+    (earliest, step) => step.status === 'pending' && step.deadline !== undefined
+      ? Math.min(earliest ?? step.deadline, step.deadline) : earliest,
+    task.deadline,
+  );
+}
+
 /**
  * Urgency is derived ONLY from the deadline. It is never set by the user.
  * Thresholds (time remaining):
@@ -16,15 +26,15 @@ const DAY = 24 * HOUR;
  */
 export const urgencyService = {
   calculateUrgency(item: { deadline?: number }, now: number = Date.now()): UrgencyLevel {
-    if (!item.deadline) return 'normal';
+    if (item.deadline === undefined) return 'normal';
 
     const remaining = item.deadline - now;
 
     if (remaining < 0) return 'overdue';
-    if (remaining < HOUR) return 'imminent';
-    if (remaining < 6 * HOUR) return 'critical';
-    if (remaining < DAY) return 'high';
-    if (remaining < 3 * DAY) return 'approaching';
+    if (remaining < URGENCY_HOURS.imminent * HOUR) return 'imminent';
+    if (remaining < URGENCY_HOURS.critical * HOUR) return 'critical';
+    if (remaining < URGENCY_HOURS.high * HOUR) return 'high';
+    if (remaining < URGENCY_HOURS.approaching * HOUR) return 'approaching';
     return 'normal';
   },
 
@@ -33,15 +43,7 @@ export const urgencyService = {
    * A task whose subtask is due in 20 minutes is itself imminent.
    */
   effectiveUrgency(task: DailyTask, now: number = Date.now()): UrgencyLevel {
-    const levels: UrgencyLevel[] = [this.calculateUrgency(task, now)];
-    for (const sub of task.subtasks) {
-      if (sub.status === 'pending' && sub.deadline) {
-        levels.push(this.calculateUrgency(sub, now));
-      }
-    }
-    return levels.reduce((worst, level) =>
-      URGENCY_RANK[level] > URGENCY_RANK[worst] ? level : worst
-    );
+    return this.calculateUrgency({ deadline: effectiveDeadline(task) }, now);
   },
 
   /** Short human label: "47m", "4h", "2d", "Mar 14", "Overdue 2h". */

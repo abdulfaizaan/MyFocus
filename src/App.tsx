@@ -1,4 +1,5 @@
 import { AppProvider, useApp } from './context/AppContext';
+import { AdaptiveIconProvider } from './context/AdaptiveIconContext';
 import { Widget } from './components/Widget';
 import { Shell } from './components/Shell';
 import { QuickCapture } from './components/QuickCapture';
@@ -37,7 +38,7 @@ function Root() {
 export default function App() {
   return (
     <AppProvider>
-      <Root />
+      <AdaptiveIconProvider><Root /></AdaptiveIconProvider>
     </AppProvider>
   );
 }

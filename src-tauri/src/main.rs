@@ -3,6 +3,7 @@
     windows_subsystem = "windows"
 )]
 
+mod adaptive_desktop;
 mod desktop;
 mod reminders;
 
@@ -39,6 +40,7 @@ impl WidgetPresentation {
 fn toggle_visibility(window: &Window) {
     match window.is_visible() {
         Ok(true) => {
+            adaptive_desktop::dismiss_tooltip(window);
             let _ = window.hide();
         }
         _ => {
@@ -183,6 +185,11 @@ fn set_autostart(enable: bool) -> Result<(), String> {
 }
 
 fn main() {
+    // WebView2 reads this during controller creation, before the first document paints.
+    // tauri.conf.json's transparent window also configures its controller background.
+    #[cfg(windows)]
+    std::env::set_var("WEBVIEW2_DEFAULT_BACKGROUND_COLOR", "00000000");
+
     let tray_menu = SystemTrayMenu::new()
         .add_item(CustomMenuItem::new("open_widget", "Open Widget"))
         .add_item(CustomMenuItem::new("open_full_app", "Open Full App"))
@@ -195,6 +202,7 @@ fn main() {
 
     tauri::Builder::default()
         .manage(DesktopState::default())
+        .manage(adaptive_desktop::AdaptiveDesktopState::default())
         .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
             if let Some(window) = app.get_window("main") {
                 let _ = window.unminimize();
@@ -214,6 +222,8 @@ fn main() {
             desktop::end_capture,
             desktop::show_management,
             desktop::configure_shortcut,
+            adaptive_desktop::set_adaptive_icon,
+            adaptive_desktop::set_launcher_tooltip,
             reminders::reminder_status,
             reminders::show_reminder
         ])
@@ -254,12 +264,18 @@ fn main() {
                 _ => {}
             }
         })
-        .on_window_event(|event| {
-            if let WindowEvent::CloseRequested { api, .. } = event.event() {
-                // Closing hides to tray; the app keeps running.
+        .on_window_event(|event| match event.event() {
+            WindowEvent::CloseRequested { api, .. } => {
+                adaptive_desktop::dismiss_tooltip(event.window());
                 let _ = event.window().hide();
                 api.prevent_close();
             }
+            WindowEvent::Moved(_)
+            | WindowEvent::Resized(_)
+            | WindowEvent::ScaleFactorChanged { .. } => {
+                adaptive_desktop::dismiss_tooltip(event.window());
+            }
+            _ => {}
         })
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

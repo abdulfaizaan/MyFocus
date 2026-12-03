@@ -1,15 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useApp } from '../context/AppContext';
+import { useAdaptiveIcon } from '../context/AdaptiveIconContext';
 import { DailyTask } from '../models/types';
 import { remainingSessionMs, SESSION_PRESETS } from '../services/presentationService';
+import { sessionCountdown } from '../services/adaptiveIconService';
 import { MINUTE_MS } from '../services/workflowService';
 import { Icon } from './Icon';
 import { Check } from './primitives';
-
-function remainingLabel(milliseconds: number): string {
-  const seconds = Math.ceil(milliseconds / 1000);
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-}
 
 export function NextStep({ task }: { task: DailyTask }) {
   const { toggleSubtask } = useApp();
@@ -29,27 +26,8 @@ export function FocusSessionPanel({ variant = 'inline' }: { variant?: 'inline' |
   } = useApp();
   const session = state.focusSession;
   const task = session ? state.dailyTasks.find((item) => item.id === session.taskId) : focusTask;
-  const [clock, setClock] = useState(Date.now);
+  const { time: clock } = useAdaptiveIcon();
   const [duration, setDuration] = useState('25');
-
-  useEffect(() => {
-    if (!session) return;
-    const update = () => setClock(Date.now());
-    update();
-    if (session.pausedRemainingMs !== undefined || session.endsAt <= Date.now()) return;
-    const timer = window.setInterval(() => {
-      update();
-      if (session.endsAt <= Date.now()) window.clearInterval(timer);
-    }, 1000);
-    const wake = () => { if (!document.hidden) update(); };
-    window.addEventListener('focus', update);
-    document.addEventListener('visibilitychange', wake);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener('focus', update);
-      document.removeEventListener('visibilitychange', wake);
-    };
-  }, [session]);
 
   const showDeep = () => {
     setWidgetPresentation('deep');
@@ -100,7 +78,7 @@ export function FocusSessionPanel({ variant = 'inline' }: { variant?: 'inline' |
   const canResume = task?.status === 'pending';
   const phase = done ? (isBreak ? 'Break finished' : 'Session finished')
     : paused ? 'Paused' : isBreak ? 'On a break' : 'Focus session';
-  const timer = remainingLabel(remaining);
+  const timer = sessionCountdown(remaining);
 
   if (variant === 'compact') {
     return (

@@ -2168,7 +2168,7 @@ checksum = "743fb55ba31b18fb1ecef6bdc9aa2743314978ac084044301a7eee33fb99a20d"
 
 [[package]]
 name = "my-focus"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -3467,11 +3467,13 @@ dependencies = [
  "heck 0.5.0",
  "http",
  "ignore",
+ "infer",
  "log",
  "objc",
  "once_cell",
  "percent-encoding",
  "plist",
+ "png",
  "rand 0.8.8",
  "raw-window-handle",
  "semver",

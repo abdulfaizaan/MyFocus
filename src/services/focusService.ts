@@ -1,5 +1,5 @@
 import { DailyTask, Priority } from '../models/types';
-import { urgencyService } from './urgencyService';
+import { effectiveDeadline, urgencyService } from './urgencyService';
 import { isEligible } from './workflowService';
 
 const MINUTE = 60 * 1000;
@@ -25,15 +25,6 @@ const PRIORITY_WEIGHT: Record<Priority, number> = {
  * the margin.
  */
 export const FOCUS_SWITCH_MARGIN = 12;
-
-function effectiveDeadline(task: DailyTask): number | undefined {
-  return task.subtasks.reduce<number | undefined>(
-    (earliest, sub) => sub.status === 'pending' && sub.deadline !== undefined
-      ? Math.min(earliest ?? sub.deadline, sub.deadline)
-      : earliest,
-    task.deadline
-  );
-}
 
 function deadlineBand(deadline: number | undefined, now: number): number {
   if (deadline === undefined) return 0;

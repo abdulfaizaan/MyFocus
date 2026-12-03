@@ -2,6 +2,7 @@ import { AppSettings, AppState, ChecklistTemplate, DailyTask, FocusSession, Long
 import { notificationService } from '../services/notificationService';
 import { currentPlan, localDay, nextRecurringTask, placeInToday } from '../services/workflowService';
 import { pauseOrResumeSession } from '../services/presentationService';
+import { AdaptiveFeedback } from '../services/adaptiveIconService';
 
 export type Action =
   | { type: 'ADD_TASK'; task: DailyTask }
@@ -34,6 +35,48 @@ export type Action =
   | { type: 'SAVE_TEMPLATE'; template: ChecklistTemplate }
   | { type: 'REMOVE_TEMPLATE'; id: string }
   | { type: 'REPLACE_STATE'; state: AppState };
+
+export interface LiveAppState {
+  state: AppState;
+  adaptiveFeedback?: AdaptiveFeedback;
+}
+
+export function reduceLiveApp(live: LiveAppState, action: Action): LiveAppState {
+  const previous = live.state;
+  const state = appReducer(previous, action);
+  let adaptiveFeedback = live.adaptiveFeedback;
+  switch (action.type) {
+    case 'TOGGLE_TASK': {
+      const task = previous.dailyTasks.find((entry) => entry.id === action.id);
+      if (task?.status === 'pending') {
+        const planned = currentPlan(previous.todayPlan, action.now)?.taskIds;
+        const finishedPlan = planned?.includes(task.id) && planned.every((id) =>
+          state.dailyTasks.some((entry) => entry.id === id && entry.status === 'completed'));
+        adaptiveFeedback = { kind: finishedPlan ? 'plan-completed' : 'task-completed', taskId: task.id, at: action.now };
+      } else if (adaptiveFeedback?.taskId === action.id) {
+        adaptiveFeedback = undefined;
+      }
+      break;
+    }
+    case 'TOGGLE_SUBTASK': {
+      const task = previous.dailyTasks.find((entry) => entry.id === action.taskId);
+      const step = task?.subtasks.find((entry) => entry.id === action.id);
+      if (step?.status === 'pending' && task?.status === 'pending') {
+        adaptiveFeedback = { kind: 'subtask-completed', taskId: task.id, stepId: step.id, at: action.now };
+      } else if (adaptiveFeedback?.stepId === action.id && adaptiveFeedback?.taskId === action.taskId) {
+        adaptiveFeedback = undefined;
+      }
+      break;
+    }
+    case 'DELETE_TASK':
+      if (adaptiveFeedback?.taskId === action.id) adaptiveFeedback = undefined;
+      break;
+    case 'REPLACE_STATE':
+      adaptiveFeedback = undefined;
+      break;
+  }
+  return previous === state && adaptiveFeedback === live.adaptiveFeedback ? live : { state, adaptiveFeedback };
+}
 
 /* ------------------------------------------------------------------ *
  * Reducer

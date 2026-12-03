@@ -9,6 +9,7 @@ import { AddItemModal } from './AddItemModal';
 import { TaskEditor } from './TaskEditor';
 import { HistoryPage, InboxPage } from './TaskCollections';
 import { Icon, IconName } from './Icon';
+import { AdaptiveStatus } from './AdaptiveIcon';
 
 const NAV: { id: NavSection; label: string; icon: IconName }[] = [
   { id: 'daily', label: 'Daily', icon: 'today' },
@@ -66,7 +67,7 @@ export function Shell() {
     <div className="shell" data-rail={railOpen ? 'open' : 'closed'}>
       <nav className="rail" aria-label="Workspace">
         <div className="rail__top">
-          <span className="rail__identity"><Icon name="focus" size={19} /> <span className="rail__brand">MyFocus</span></span>
+          <span className="rail__identity"><AdaptiveStatus size={21} /> <span className="rail__brand">MyFocus</span></span>
           <button type="button" className="iconbtn rail__toggle" onClick={() => setRailOpen((value) => !value)}
             title={railOpen ? 'Collapse sidebar' : 'Expand sidebar'}
             aria-label={railOpen ? 'Collapse sidebar' : 'Expand sidebar'} aria-expanded={railOpen}>

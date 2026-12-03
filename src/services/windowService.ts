@@ -45,6 +45,14 @@ async function call(cmd: string, args?: Record<string, unknown>): Promise<void> 
 export const windowService = {
   isTauri,
 
+  async setAdaptiveIcon(surface: 'tray' | 'overlay', pixels: number[] | null, description: string): Promise<void> {
+    await scheduleWindow(() => call('set_adaptive_icon', { surface, pixels, description }));
+  },
+
+  async setLauncherTooltip(text?: string): Promise<void> {
+    await scheduleWindow(() => call('set_launcher_tooltip', { text: text ?? null }));
+  },
+
   async beginCapture(mode: ViewMode, alwaysOnTop: boolean): Promise<void> {
     if (!isTauri()) return;
     await scheduleWindow(() => invokeWindow('begin_capture', { mode, alwaysOnTop }));

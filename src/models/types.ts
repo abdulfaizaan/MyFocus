@@ -17,6 +17,22 @@ export type ViewMode = 'collapsed' | 'widget' | 'app';
 export type WidgetPresentation = 'compact' | 'expanded' | 'deep';
 export type NavSection = 'daily' | 'inbox' | 'longterm' | 'history' | 'settings';
 
+export type AdaptiveIconAppearance = 'professional' | 'companion' | 'static';
+export type DeadlineWarningWindow = 'automatic' | 1 | 6 | 24 | 72;
+
+export interface AdaptiveIconPreferences {
+  enabled: boolean;
+  appearance: AdaptiveIconAppearance;
+  colors: boolean;
+  deadlineRing: boolean;
+  sessionRing: boolean;
+  animations: boolean;
+  breakAnimation: boolean;
+  tray: boolean;
+  hover: boolean;
+  warningWindow: DeadlineWarningWindow;
+}
+
 /** Level 3. Cannot contain children — the hierarchy stops here. */
 export interface Subtask {
   id: string;
@@ -97,6 +113,7 @@ export interface LongTermGoal {
 
 export interface AppSettings {
   theme: 'light' | 'dark' | 'system';
+  adaptiveIcon: AdaptiveIconPreferences;
   alwaysOnTop: boolean;
   widgetOpacity: number;
   widgetDefault: Exclude<WidgetPresentation, 'deep'>;

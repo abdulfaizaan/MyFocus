@@ -11,6 +11,7 @@ import {
   Status,
   Subtask,
 } from '../models/types';
+import { DEFAULT_ADAPTIVE_ICON, parseAdaptiveIconPreferences } from './adaptiveIconService';
 
 const STORAGE_KEY = 'my-focus:state';
 const SNAPSHOT_KEY = 'my-focus:previous-restore';
@@ -18,6 +19,7 @@ const RECOVERY_KEY = `${STORAGE_KEY}:corrupt`;
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'system',
+  adaptiveIcon: { ...DEFAULT_ADAPTIVE_ICON },
   alwaysOnTop: true,
   widgetOpacity: 1,
   widgetDefault: 'compact',
@@ -36,7 +38,7 @@ export function emptyState(): AppState {
   return {
     dailyTasks: [],
     longTermGoals: [],
-    settings: { ...DEFAULT_SETTINGS },
+    settings: { ...DEFAULT_SETTINGS, adaptiveIcon: { ...DEFAULT_SETTINGS.adaptiveIcon } },
     templates: [],
     notifiedKeys: [],
     schemaVersion: SCHEMA_VERSION,
@@ -159,7 +161,7 @@ function parseGoal(raw: unknown): LongTermGoal | null {
 }
 
 function parseSettings(raw: unknown): AppSettings {
-  if (!raw || typeof raw !== 'object') return { ...DEFAULT_SETTINGS };
+  if (!raw || typeof raw !== 'object') return { ...DEFAULT_SETTINGS, adaptiveIcon: { ...DEFAULT_SETTINGS.adaptiveIcon } };
   const r = raw as Record<string, unknown>;
   const theme = r.theme;
   const opacity = num(r.widgetOpacity);
@@ -169,6 +171,7 @@ function parseSettings(raw: unknown): AppSettings {
 
   return {
     theme: theme === 'light' || theme === 'dark' ? theme : 'system',
+    adaptiveIcon: parseAdaptiveIconPreferences(r.adaptiveIcon),
     alwaysOnTop: typeof r.alwaysOnTop === 'boolean' ? r.alwaysOnTop : true,
     widgetOpacity: opacity !== undefined ? Math.min(1, Math.max(0.5, opacity)) : 1,
     widgetDefault: r.widgetDefault === 'expanded' ? 'expanded' : 'compact',

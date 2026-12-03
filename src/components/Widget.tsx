@@ -1,19 +1,19 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
+import { useAdaptiveIcon } from '../context/AdaptiveIconContext';
 import { DailyTask } from '../models/types';
-import { urgencyService } from '../services/urgencyService';
+import { effectiveDeadline, urgencyService } from '../services/urgencyService';
 import { progressService } from '../services/progressService';
 import { windowService } from '../services/windowService';
 import { FocusSessionPanel, NextStep } from './FocusSessionPanel';
 import { Icon } from './Icon';
 import { Check, DueChip, Meter } from './primitives';
+import { AdaptiveIcon } from './AdaptiveIcon';
 
 function WidgetDeadline({ task }: { task: DailyTask }) {
   const { now } = useApp();
-  const deadline = task.subtasks.reduce<number | undefined>((first, step) =>
-    step.status === 'pending' && step.deadline ? Math.min(first ?? step.deadline, step.deadline) : first,
-  task.deadline);
-  return <DueChip text={deadline ? urgencyService.formatDeadlineSentence(deadline, now) : 'No deadline'}
+  const deadline = effectiveDeadline(task);
+  return <DueChip text={deadline !== undefined ? urgencyService.formatDeadlineSentence(deadline, now) : 'No deadline'}
     urgency={urgencyService.effectiveUrgency(task, now)} />;
 }
 
@@ -22,6 +22,29 @@ export function Widget() {
     state, now, focusTask, focusReason, focusOn, urgentTask, otherTasks, toggleTask, snoozeTask,
     setViewMode, viewMode, widgetPresentation, setWidgetPresentation, captureOpen, openCapture, openTask,
   } = useApp();
+  const { visual, cue, hoverText } = useAdaptiveIcon();
+  const [hovered, setHovered] = useState(false);
+  const [tooltipReady, setTooltipReady] = useState(false);
+  const nativeTooltip = windowService.isTauri() && !!hoverText;
+  const dismissTooltip = useCallback(() => {
+    setHovered(false);
+    setTooltipReady(false);
+  }, []);
+  useEffect(() => {
+    if (!hovered || !nativeTooltip) return;
+    const delay = window.setTimeout(() => setTooltipReady(true), 420);
+    return () => window.clearTimeout(delay);
+  }, [hovered, nativeTooltip]);
+  useEffect(() => {
+    if (tooltipReady && hovered && nativeTooltip) void windowService.setLauncherTooltip(hoverText);
+  }, [tooltipReady, hovered, nativeTooltip, hoverText]);
+  useEffect(() => {
+    if (!hovered || !nativeTooltip) return;
+    return () => { void windowService.setLauncherTooltip(); };
+  }, [hovered, nativeTooltip]);
+  useEffect(() => {
+    if (!nativeTooltip) dismissTooltip();
+  }, [nativeTooltip, dismissTooltip]);
   const [showNext, setShowNext] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDetailsElement>(null);
@@ -89,10 +112,14 @@ export function Widget() {
     return (
       <div className="widget-logo-root" data-tauri-drag-region>
         <button type="button" className="widget-logo" onClick={() => {
+          dismissTooltip();
           if (!launcherPointer.current?.dragged) setViewMode('widget');
           launcherPointer.current = undefined;
         }}
+          onPointerEnter={(event) => { if (event.pointerType === 'mouse') setHovered(true); }}
+          onPointerLeave={dismissTooltip}
           onPointerDown={(event) => {
+            dismissTooltip();
             if (event.button === 0 && event.pointerType === 'mouse') {
               launcherPointer.current = { x: event.clientX, y: event.clientY, dragged: false };
             }
@@ -105,10 +132,10 @@ export function Widget() {
             }
           }}
           onKeyDown={() => { launcherPointer.current = undefined; }}
-          title={state.focusSession ? 'Open MyFocus widget · Session in progress' : 'Open MyFocus widget'}
-          aria-label={state.focusSession ? 'Open MyFocus widget, session in progress' : 'Open MyFocus widget'}>
-          <Icon name="focus" size={26} />
-          {state.focusSession && <span className="launcher-status" />}
+          onBlur={dismissTooltip}
+          title={nativeTooltip ? undefined : hoverText}
+          aria-label="Open MyFocus widget" aria-description={hoverText ?? visual.label}>
+          <AdaptiveIcon visual={visual} size={38} ring cue={cue} decorative />
         </button>
       </div>
     );
@@ -124,7 +151,7 @@ export function Widget() {
       <div className="adaptive-scroll">
         <div ref={bodyRef} className="adaptive-content">
           <header className="adaptive-header" onPointerDown={drag}>
-            <span className="widget-wordmark"><Icon name="focus" size={17} /> <span>{deep ? 'Deep Focus' : 'MyFocus'}</span></span>
+            <span className="widget-wordmark"><AdaptiveIcon visual={visual} size={20} /> <span>{deep ? 'Deep Focus' : 'MyFocus'}</span></span>
             <div className="widget-tools">
               {compact && <button type="button" className="iconbtn" title="Expand widget" aria-label="Expand widget" onClick={() => setWidgetPresentation('expanded')}><Icon name="widget" /></button>}
               {!compact && <button type="button" className="iconbtn" title="Open full app" aria-label="Open full app" onClick={() => setViewMode('app')}><Icon name="expand" /></button>}

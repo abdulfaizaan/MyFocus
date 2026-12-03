@@ -6,6 +6,7 @@ import { notificationService } from '../services/notificationService';
 import { persistenceService } from '../services/persistenceService';
 import { Modal } from './primitives';
 import { Icon } from './Icon';
+import { AdaptiveIconSettings } from './AdaptiveIconSettings';
 import { version } from '../../package.json';
 
 function downloadFile(content: string, filename: string, mime: string) {
@@ -224,6 +225,7 @@ export const SettingsPage = () => {
         <Row label="Reduce motion" hint="Windows reduced-motion settings also apply">
           <Toggle checked={s.reduceMotion} onChange={(value) => set('reduceMotion', value)} label="Reduce motion" />
         </Row>
+        <AdaptiveIconSettings prefs={s.adaptiveIcon} onChange={(value) => set('adaptiveIcon', value)} />
       </section>
 
       <section className="sgroup">

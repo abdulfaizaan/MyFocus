@@ -3,7 +3,7 @@
 | Project detail | Value |
 | --- | --- |
 | Product | My Focus, an offline Windows desktop focus widget and task planner |
-| App version | 0.2.0 |
+| App version | 0.3.0 |
 | Data schema | Version 3 |
 | Report date | 3 December 2026 |
 | Target platform | Windows 10 and 11 with WebView2 |
@@ -34,6 +34,7 @@ The recommendation engine uses fixed rules for deadlines, priority, and task pro
 | Feature | Current behavior |
 | --- | --- |
 | Adaptive widget | Opens from a 48 × 48 launcher. **Compact** shows the task, deadline, progress, and timer. **Expanded** adds the next subtask, session actions, and up to five upcoming tasks. **Deep Focus** emphasizes the timer and current step. |
+| MyFocus Alive | The launcher, application status and adaptive tray icon use one icon resolver. The launcher ring shows deadline, focus, or break time. **Settings → Appearance → Adaptive Icon** offers three icon appearances, ring and motion preferences, a hover detail card, and simulated status previews. |
 | Quick capture | Open from the tray, app, widget, or global shortcut. Type a title with an optional recognized date phrase. **Enter** saves to Inbox. **Ctrl+Enter** saves and focuses. **Escape** dismisses the panel. |
 | Daily planning | **Today** supports up to three pending tasks. **Inbox** holds captured work, and **Later** holds deferred and upcoming work. Urgent items outside the active plan can surface separately. |
 | Task management | Create, edit, complete, reopen, archive, or delete tasks. A task can have notes, a deadline, one of four priority levels, subtasks, and a link to one long-term goal. |
@@ -231,6 +232,8 @@ npm run tauri dev
 | Persistence | 9 | Round trips, corrupt data, invalid fields, v1 migration, and orphaned links. |
 | Workflow | 11 | Capture parsing, Today limits, ranking and snooze, archive, recurrence, reminder timing, backup undo, and session persistence. |
 | Presentation | 11 | Mode selection, timer continuity, pause and resume, older data, reminder preferences, capture keyboard handling, and subtask edits. |
+
+The MyFocus Alive implementation adds 21 frontend tests for icon states, deadline and session rings, completion feedback, preference persistence, and preview isolation. Four Windows-native tests cover monitor-edge placement, no-activation tooltip styling and cleanup, and conversion of shared artwork into a Windows icon.
 
 The clean lockfile install, TypeScript and Vite production build, Rust formatting check, and locked Rust check passed. The 0.2.0 Windows x64 build produced [an MSI](https://github.com/gaurav160911/MyFocus/releases/download/v0.2.0/MyFocus_0.2.0_x64_en-US.msi) and [an EXE installer](https://github.com/gaurav160911/MyFocus/releases/download/v0.2.0/MyFocus_0.2.0_x64-setup.exe). The MSI retained the 0.1.1 upgrade code and declares the new product version.
 

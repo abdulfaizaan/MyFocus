@@ -4,224 +4,200 @@
 
 ### Less planning. More doing.
 
-**A living desktop companion for your deadlines, tasks, and goals.**
+A private, offline Windows desktop companion that helps you choose what matters next, stay ahead of deadlines, and actually get things done.
 
-Capture anything in seconds. Know what to work on next. Stay focused without leaving your workspace.
+[![Release](https://img.shields.io/github/v/release/gaurav160911/MyFocus?style=flat-square&color=37694D)](https://github.com/gaurav160911/MyFocus/releases) [![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=flat-square)](#download) [![Offline](https://img.shields.io/badge/Offline-first-37694D?style=flat-square)](#privacy--data) [![License](https://img.shields.io/badge/License-MIT-37694D?style=flat-square)](LICENSE) [![Tauri](https://img.shields.io/badge/Tauri-1.x-FFC131?style=flat-square&logo=tauri&logoColor=black)](#development)
 
-[![Release](https://img.shields.io/badge/release-v0.2.0-37694D?style=flat-square)](https://github.com/gaurav160911/MyFocus/releases/tag/v0.2.0)
-![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=flat-square)
-![Offline](https://img.shields.io/badge/Offline-first-37694D?style=flat-square)
-[![License](https://img.shields.io/badge/license-MIT-64748B?style=flat-square)](LICENSE)
+[**Download for Windows**](https://github.com/gaurav160911/MyFocus/releases/latest) · [Explore features](#features) · [Screenshots](#screenshots) · [Build from source](#development)
 
-[**Download for Windows**](https://github.com/gaurav160911/MyFocus/releases/download/v0.2.0/MyFocus_0.2.0_x64-setup.exe) · [All releases](https://github.com/gaurav160911/MyFocus/releases) · [Features](#features) · [Build from source](#development)
+<br>
+
+<img src="work/screenshots/daily-dark.jpg" alt="MyFocus Daily workspace in Graphite and Sage dark mode" width="920">
+
+*One recommended task. A manageable daily plan. A clear next step.*
 
 </div>
 
 ---
 
-## Meet MyFocus
+## Why MyFocus?
 
-Most task managers help you organize work. MyFocus helps you **do the work**.
+A long task list tells you everything you could do. MyFocus helps you decide what to do **now**.
 
-MyFocus is an offline Windows productivity app that combines a daily planner, an adaptive floating widget, a focus timer, and long-term goal tracking. Its local recommendation engine considers deadlines, priorities and progress to suggest the next task, while a small desktop companion keeps important information visible as you work in other apps.
+Keep a small floating companion on your desktop, capture tasks without interrupting your work, and let a local recommendation engine prioritize deadlines, task priority and progress. Start a focus session, work through your next actionable step, and complete tasks directly from the widget.
 
-No account. No cloud dependency. No application telemetry. Your tasks stay on your device.
+No accounts. No cloud dependency. No application telemetry. Your work stays on your computer.
 
-## MyFocus Alive
+## Meet MyFocus Alive
 
-**Your icon is more than a shortcut. It is a live status indicator.**
+**Your desktop icon is more than a launcher. It communicates the state of your work.**
 
-MyFocus Alive adapts the launcher and system tray icon to your current productivity state. As deadlines get closer, the launcher changes appearance and can display a ring indicating remaining time. During focus sessions and breaks, that ring represents the session countdown instead.
+MyFocus Alive uses a shared adaptive icon resolver across the floating launcher, application status indicator and adaptive Windows tray icon. The launcher responds to deadlines and focus activity, with a ring representing remaining deadline, focus-session or break time.
 
 | Deadline state | Time remaining |
-| :--- | :--- |
-| 🟢 Normal | No deadline or 72 hours or more |
-| 🔵 Approaching | 24–72 hours |
-| 🟡 High | 6–24 hours |
-| 🟠 Critical | 1–6 hours |
-| 🔴 Imminent | Under one hour |
-| ⚠️ Overdue | Deadline has passed |
+| --- | --- |
+| Normal | No deadline or at least 72 hours |
+| Approaching | 24 to under 72 hours |
+| High | 6 to under 24 hours |
+| Critical | 1 to under 6 hours |
+| Imminent | Under 1 hour, not overdue |
+| Overdue | Deadline has passed |
 
-*Colors above illustrate the urgency concept; the actual appearance depends on your chosen icon style and settings.*
+Under **Settings → Appearance → Adaptive Icon**, choose from three icon appearances, configure rings and motion, access hover details, and preview simulated icon states without changing actual tasks or deadlines.
 
-Choose a professional, expressive companion or static appearance. Customize rings, motion and the adaptive tray icon, or explore simulated states in **Settings → Appearance → Adaptive Icon** without changing real tasks or triggering reminders. Hover over the launcher for contextual information when the hover detail feature is enabled.
+The goal is quiet awareness, not another stream of distracting alerts.
 
-## A widget that adapts to your workflow
+## Four ways to focus
 
-| Mode | Designed for | What you see |
-| :--- | :--- | :--- |
-| **Collapsed** | Ambient awareness | A 48 × 48 adaptive desktop launcher |
-| **Compact** | Working in another app | Task, deadline, progress and timer |
-| **Expanded** | Managing your current work | Next subtask, session controls and up to five upcoming tasks |
-| **Deep Focus** | Uninterrupted work | Countdown and current actionable step |
+Switch between four widget presentations without resetting your focus session. All views share the same task, progress and timer state.
 
-All modes share the same task and session state. Switch between the widget and the full application without starting over.
+| Launcher | Compact | Expanded | Deep Focus |
+| :---: | :---: | :---: | :---: |
+| <img src="work/screenshots/launcher.jpg" alt="Collapsed desktop launcher" width="100"> | <img src="work/screenshots/compact-widget.jpg" alt="Compact widget" width="220"> | <img src="work/screenshots/expanded-widget.jpg" alt="Expanded widget" width="220"> | <img src="work/screenshots/deep-focus.jpg" alt="Deep Focus countdown" width="220"> |
+| 48 × 48 launcher | Task, deadline, progress and timer | Next step, controls and upcoming tasks | Countdown and current step |
+
+Compact is 268 logical pixels wide; Expanded and Deep Focus are 324 pixels wide. Height adapts to content within native bounds.
+
+## Download
+
+MyFocus v0.2.0 targets **64-bit Windows 10 and Windows 11** with Microsoft Edge WebView2 Runtime.
+
+| Package | Download |
+| --- | --- |
+| Windows setup (.exe) — recommended | [Download EXE](https://github.com/gaurav160911/MyFocus/releases/download/v0.3.0/MyFocus_0.3.0_x64-setup.exe) |
+| Windows Installer (.msi) | [Download MSI](https://github.com/gaurav160911/MyFocus/releases/download/v0.3.0/MyFocus_0.3.0_x64_en-US.msi) |
+| Release information | [v0.2.0 release notes](https://github.com/gaurav160911/MyFocus/releases/latest) |
+
+1. Download one installer and follow its instructions.
+2. Launch MyFocus.
+3. Press **Ctrl+N** to capture your first task.
+
+The published installers are unsigned; Windows may show an unknown-publisher warning. Export your data from Settings before upgrading. Clean-install and in-place upgrade verification on both Windows versions remains a follow-up item.
+
+> This README describes the documented repository state. The published v0.2.0 installers may not include subsequent repository changes, including MyFocus Alive updates. Consult the release notes for the packaged feature set.
 
 ## Features
 
-| Area | What MyFocus offers |
-| :--- | :--- |
-| Smart focus | Local rule-based task recommendations, explanations and manual focus overrides |
-| Daily planning | An intentional Today plan with up to three pending tasks, plus Inbox and Later |
-| Quick Capture | Global shortcut, supported natural-language deadline parsing and keyboard-first saving |
-| Focus sessions | 15, 25, 45 or 60 minutes, custom 1–180 minute durations, pause, resume and five-minute breaks |
-| Task management | Notes, deadlines, four priorities, editable subtasks, snooze, wake and reschedule |
-| Recurring work | Daily, weekday and weekly repetition with fresh checklists |
-| Checklist templates | Reuse a checklist when creating new tasks |
-| Long-term goals | Milestones, linked tasks, progress and active/completed/archived views |
-| History | Review completed tasks, archive them or reopen them |
-| Windows reminders | Deadline warnings, optional sound, delivery status and actionable notifications |
-| Personalization | Graphite & Sage themes, adaptive icons, widget opacity and reduced motion |
-| Desktop integration | Always-on-top preference, configurable shortcuts, tray, startup and saved widget position |
-| Data ownership | Local persistence, JSON export, restore preview and undo restore |
+### Focus and execution
 
-## Get started
+- **Smart recommendations:** local, deterministic task ranking based on deadlines, priority and progress, with explanations and manual overrides.
+- **Deep Focus:** 15-, 25-, 45- and 60-minute presets, custom sessions from 1–180 minutes, pause, resume, continue and five-minute breaks.
+- **Actionable subtasks:** edit step titles, deadlines and priorities; complete the next step from the desktop app or widget.
+- **Next Up:** preview up to five upcoming tasks in the expanded widget.
 
-### 1. Install MyFocus
+### Capture and organize
 
-The v0.2.0 Windows x64 release includes two installer formats:
+- **Quick Capture:** keyboard-first task entry with supported English deadline phrases and a preview before saving.
+- **Today:** choose up to three pending tasks for an intentional daily plan.
+- **Inbox and Later:** triage new work, defer tasks and surface urgent items outside the active plan.
+- **Task management:** notes, deadlines, four priorities, checklists, goal links, snooze, wake, complete, archive, reopen and delete.
+- **Recurring tasks:** repeat daily, on weekdays or weekly with fresh checklists.
+- **Checklist templates:** reuse common workflows.
 
-| Installer | Download |
-| :--- | :--- |
-| Windows setup (EXE) | [MyFocus_0.2.0_x64-setup.exe](https://github.com/gaurav160911/MyFocus/releases/download/v0.2.0/MyFocus_0.2.0_x64-setup.exe) |
-| Windows Installer (MSI) | [MyFocus_0.2.0_x64_en-US.msi](https://github.com/gaurav160911/MyFocus/releases/download/v0.2.0/MyFocus_0.2.0_x64_en-US.msi) |
+### Stay ahead of deadlines and reach bigger goals
 
-Requires Windows 10 or 11 and Microsoft Edge WebView2 Runtime. See the [release page](https://github.com/gaurav160911/MyFocus/releases/tag/v0.2.0) for release information. The repository may contain changes newer than the packaged installers.
+- **Deadline awareness:** six urgency levels, live deadline labels and rescheduling shortcuts (+1h, +3h, Tonight, Tomorrow).
+- **Windows reminders:** configurable early warnings, final-hour and overdue notifications, optional sound, snooze and open-task actions.
+- **Long-term goals:** target dates, milestones and linked daily tasks with calculated progress; Active, Completed and Archived views.
+- **History and archive:** keep completed work accessible without cluttering the daily workspace or losing goal contributions.
 
-### 2. Capture a task
+### Designed for Windows
 
-Press **Ctrl + N** and type something like:
+- Graphite & Sage light and dark appearances, plus system theme.
+- Resizable workspace, collapsible sidebar, widget opacity and always-on-top preferences.
+- Configurable global shortcuts, tray controls and optional startup at Windows sign-in.
+- Monitor-aware widget positioning and DPI-aware restoration.
+- Reduced-motion support and urgency indicators that do not rely solely on color.
+- Local storage, portable JSON backups, restore preview and undo.
 
-```text
-Submit assignment tomorrow 5pm
-```
+## Screenshots
 
-Review the detected deadline. Press **Enter** to save to Inbox or **Ctrl + Enter** to save and focus immediately. Press **Esc** to dismiss.
+The screenshots are the redesigned production interface documented in the project report, captured in an isolated Windows test profile.
 
-Quick Capture currently recognizes supported English `today` and `tomorrow` date phrases and time formats.
+### Graphite & Sage workspace
 
-### 3. Plan, focus, finish
+| Dark appearance | Light appearance |
+| :---: | :---: |
+| <img src="work/screenshots/daily-dark.jpg" alt="Daily workspace in dark mode" width="480"> | <img src="work/screenshots/daily-light.jpg" alt="Daily workspace in light mode" width="480"> |
 
-1. Add up to three important pending tasks to Today.
-2. Let MyFocus recommend a task, or select one manually.
-3. Start a focus session and work through the next subtask.
-4. Complete the task when the work is done. Linked goals update and recurring tasks generate their next occurrence automatically.
+### Capture in seconds
 
-## Keyboard shortcuts
+<div align="center">
+<img src="work/screenshots/quick-capture.jpg" alt="Quick Capture with deadline preview" width="680">
+</div>
 
-| Shortcut | Action |
-| :--- | :--- |
-| `Ctrl + Space` | Show or hide MyFocus (default global shortcut) |
-| `Ctrl + N` | Open Quick Capture (default global shortcut) |
-| `Enter` | Save to Inbox in Quick Capture |
-| `Ctrl + Enter` | Save and focus in Quick Capture |
-| `Esc` | Dismiss Quick Capture |
+Type `Submit assignment tomorrow 5pm` and review the parsed deadline. Press **Enter** to save to Inbox or **Ctrl+Enter** to save and focus immediately.
 
-Global shortcuts can be rebound in Settings. MyFocus reports registration conflicts rather than silently replacing working shortcuts.
+### Plan today. Build for tomorrow.
 
-## How recommendations work
-
-MyFocus uses a deterministic, local recommendation engine — no external AI service is required.
-
-- Awake, pending tasks are evaluated according to the current planning state.
-- Overdue tasks and near deadlines receive priority; pending subtask deadlines can also influence urgency.
-- Task priority and checklist progress help rank candidates within a deadline band.
-- A 12-point switch margin reduces unnecessary recommendation changes within a band.
-- An active session takes precedence, followed by manual focus and then automatic selection.
-
-Urgent tasks outside Today can surface separately. The full focus card explains why the current task was selected.
-
-## Design
-
-The **Graphite & Sage** design system uses warm ivory or graphite surfaces, restrained green accents, native Windows typography, readable deadline indicators and purposeful motion. The desktop shell provides Daily, Inbox, Long-term, History and Settings views.
-
-Both application and Windows reduced-motion preferences are respected. The same interface language extends from the tiny launcher to the full desktop workspace.
-
-<!-- Screenshot showcase intentionally omitted until sharp, cursor-free product screenshots are available.
-     Recommended future assets: a full-width Daily dashboard PNG, a two-column widget showcase,
-     and Quick Capture / Long-term screenshots. Capture at native resolution without the pointer.
-     Do not link nonexistent image files or present design mockups as production screenshots. -->
-
-## Privacy and data ownership
-
-MyFocus stores application state locally using WebView storage. There is no remote database, account system, cloud sync or application telemetry.
-
-- Export your tasks, goals and settings as a portable JSON backup.
-- Preview and confirm a restore before replacing local state.
-- Undo a restore using the previous local snapshot.
-- Keep existing records when loading supported older backup schemas.
-
-**Note:** exported JSON files are readable by anyone who has access to them. Keep backups somewhere safe. Closing the window hides MyFocus to the tray; fully quitting the process stops reminder delivery until it runs again.
-
-## Technology stack
-
-![React](https://img.shields.io/badge/React-18.3.1-20232A?style=flat-square&logo=react&logoColor=61DAFB)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.9.3-3178C6?style=flat-square&logo=typescript&logoColor=white)
-![Tauri](https://img.shields.io/badge/Tauri-1.x-242424?style=flat-square&logo=tauri&logoColor=FFC131)
-![Rust](https://img.shields.io/badge/Rust-native-242424?style=flat-square&logo=rust&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-5.4-646CFF?style=flat-square&logo=vite&logoColor=white)
-
-| Layer | Implementation |
-| :--- | :--- |
-| UI | React, TypeScript, CSS custom properties |
-| State | React Context and reducer |
-| Desktop | Tauri 1.x, Rust, WebView2 |
-| Windows integration | Windows APIs and native toast notifications |
-| Persistence | Local WebView storage, JSON backup, schema v3 |
-| Build and tests | Vite, Cargo, Vitest |
-
-## Architecture
-
-```mermaid
-flowchart LR
-    UI[React views] --> State[AppProvider]
-    State --> Reducer[State reducer]
-    State --> Services[Focus, urgency, progress, workflow]
-    State --> Storage[(Local storage)]
-    State <-->|Commands and events| Native[Tauri / Rust]
-    Native --> Windows[Windows desktop APIs]
-```
-
-A shared React state tree powers the launcher, widget, full application and Quick Capture. The provider coordinates state, clocks, persistence and native commands, while separate services handle application rules.
+| Inbox | Long-term goals |
+| :---: | :---: |
+| <img src="work/screenshots/inbox.jpg" alt="Inbox task review" width="480"> | <img src="work/screenshots/long-term.jpg" alt="Long-term goals and milestones" width="480"> |
 
 <details>
-<summary><strong>Repository structure</strong></summary>
+<summary>More screenshots — task editor, history, settings, narrow layout and empty state</summary>
 
-```text
-MyFocus/
-├── src/
-│   ├── components/        # Desktop views and UI controls
-│   ├── context/           # Shared state and reducer
-│   ├── models/            # TypeScript data models
-│   ├── services/          # Focus, urgency, workflow and persistence
-│   ├── App.tsx            # Application and window presentation
-│   ├── App.css            # Graphite & Sage styling
-│   └── main.tsx           # React entry point
-├── src-tauri/
-│   ├── src/
-│   │   ├── main.rs        # Native runtime and tray
-│   │   ├── desktop.rs     # Windows geometry and shortcuts
-│   │   └── reminders.rs   # Native notification delivery
-│   ├── Cargo.toml
-│   └── tauri.conf.json
-├── package.json
-├── DESIGN.md
-└── LICENSE
-```
+<br>
+
+| Task editor | History |
+| :---: | :---: |
+| <img src="work/screenshots/task-editor.jpg" alt="Task editor" width="480"> | <img src="work/screenshots/history.jpg" alt="Completion history" width="480"> |
+
+| Settings | Narrow workspace |
+| :---: | :---: |
+| <img src="work/screenshots/settings.jpg" alt="Application settings" width="480"> | <img src="work/screenshots/daily-narrow.jpg" alt="Daily workspace in a narrow window" width="480"> |
+
+<img src="work/screenshots/empty-state.jpg" alt="MyFocus empty state" width="680">
 
 </details>
 
+## Getting started
+
+| Shortcut | Action |
+| --- | --- |
+| `Ctrl` + `Space` | Show or hide MyFocus |
+| `Ctrl` + `N` | Open Quick Capture |
+| `Enter` (in Quick Capture) | Save to Inbox |
+| `Ctrl` + `Enter` (in Quick Capture) | Save and focus |
+| `Esc` (in Quick Capture) | Dismiss |
+
+Global shortcuts can be rebound in Settings.
+
+**Daily workflow:** Capture a task → review Inbox → add it to Today → start a focus session → complete the next step → finish the task and move on.
+
+Closing the window hides MyFocus to the system tray. Choose **Quit My Focus** from the tray menu to exit completely. Reminders require the application to be running.
+
+## How recommendations work
+
+MyFocus uses a rule-based engine, not an LLM. It considers awake, pending tasks, prioritizes deadline bands, scores priority and checklist progress within a band, and applies a 12-point switching margin to avoid unnecessary changes between similarly ranked tasks. Pending subtask deadlines can influence parent-task urgency.
+
+An active focus session takes precedence over manual focus, which takes precedence over automatic selection. When a Today plan is active, automatic selection draws from that plan; urgent outside-plan tasks can still surface separately.
+
+Read [DESIGN.md](DESIGN.md), the [focus service](src/services/focusService.ts) and the [urgency service](src/services/urgencyService.ts) for implementation details.
+
+## Privacy & data
+
+MyFocus stores tasks, goals, settings and session state in local WebView storage. Widget positions are stored locally too. There is no remote database, cloud synchronization, account requirement or application telemetry.
+
+Export a portable JSON backup, preview and confirm an import, or undo a restore using the previous local snapshot. The current data schema is version 3, with migration support for older data. Exported JSON is not encrypted; keep backups somewhere you trust.
+
 ## Development
 
-### Prerequisites
+### Technology stack
 
-- Windows 10 or 11
-- Node.js 18 or later and npm
-- Rust toolchain
-- Microsoft C++ Build Tools with the **Desktop development with C++** workload
-- Microsoft Edge WebView2 Runtime
+| Layer | Technology |
+| --- | --- |
+| Desktop runtime | Tauri 1.x / Rust / WebView2 |
+| Frontend | React 18.3.1 / TypeScript 5.9.3 |
+| Build | Vite 5.4.21 / npm / Cargo |
+| Styling | CSS design tokens / Graphite & Sage |
+| State | React Context / useReducer / local services |
+| Tests | Vitest 1.6.1 / Rust-native tests |
+| Native integration | Windows APIs / WinRT notifications |
 
-### Run locally
+### Build from source
+
+Prerequisites: Windows 10 or 11, Node.js 18+, Rust, Microsoft C++ Build Tools (Desktop development with C++ workload), and WebView2 Runtime.
 
 ```powershell
 git clone https://github.com/gaurav160911/MyFocus.git
@@ -230,15 +206,9 @@ npm ci
 npm run tauri dev
 ```
 
-For frontend-only development:
+For frontend-only development, run `npm run dev` and open `http://localhost:1420`. Native window, tray and notification behavior requires Tauri.
 
-```powershell
-npm run dev
-```
-
-The development frontend runs at `http://localhost:1420`. Native tray, shortcuts and desktop behavior require the Tauri process.
-
-### Test and build
+### Test and package
 
 ```powershell
 npm test
@@ -247,39 +217,61 @@ cargo check --locked --manifest-path src-tauri/Cargo.toml
 npm run tauri build
 ```
 
-Installer bundles are generated under `src-tauri/target/release/bundle/` by default.
+The final command produces configured installer bundles under `src-tauri/target/release/bundle/`.
 
-## Quality and roadmap
+### Architecture
 
-The v0.2.0 project report records 73 passing frontend tests during the redesign, 21 additional adaptive-icon frontend tests and four Windows-native tests. It also records successful frontend and locked Rust checks, Windows x64 packaging and a native walkthrough of the core workflows. These are reported verification results, not live CI status.
+```mermaid
+flowchart LR
+    UI["React UI: widget, daily, goals, settings, capture"] --> Context["AppProvider: shared clock and state"]
+    Context --> Reducer["Reducer"]
+    Context --> Services["Local services"]
+    Context --> Storage["Local storage / JSON"]
+    Context <-->|Commands and events| Native["Tauri / Rust"]
+    Native --> OS["Windows / WebView2"]
+```
 
-Areas for further verification and improvement:
+One native main window and one React state tree serve the widget, full application and temporary Quick Capture surface.
 
-- Clean installation and in-place upgrades on Windows 10 and 11.
-- Installed notification action activation, tray menu actions and startup at sign-in.
-- Mixed-DPI monitor moves, sleep/resume and foreground restoration.
-- Larger task histories, recovery snapshots and broader date-phrase support.
+| Path | Responsibility |
+| --- | --- |
+| [`src/App.tsx`](src/App.tsx) | Application and presentation mode selection |
+| [`src/App.css`](src/App.css) | Design tokens, layout, appearance and motion |
+| [`src/components/`](src/components/) | Screens, widgets, editors and shared controls |
+| [`src/context/`](src/context/) | State, reducer, clock and effects |
+| [`src/models/`](src/models/) | Data models and schema |
+| [`src/services/`](src/services/) | Focus, urgency, progress, persistence and workflows |
+| [`src-tauri/src/`](src-tauri/src/) | Native windows, shortcuts, tray and reminders |
+| [`work/screenshots/`](work/screenshots/) | Windows UI screenshots |
+
+## Verification & roadmap
+
+The project report records 73 passing frontend tests across six suites during the redesign, plus 21 additional MyFocus Alive frontend tests and four Windows-native tests. It records successful frontend and locked Rust checks and x64 installer builds. Core workflows were exercised in an isolated Windows test profile.
+
+Remaining priorities:
+
+- Verify clean installation and in-place upgrade on Windows 10 and 11.
+- Verify installed toast action activation, tray actions, startup at sign-in and foreground restoration.
+- Exercise mixed-DPI monitors, remaining viewport sizes, and real sleep/resume.
+- Test larger histories and evaluate additional recovery snapshots.
+- Expand English capture grammar only where reliable parsing and preview are possible.
+
+See [PROJECT_REPORT.md](PROJECT_REPORT.md) for detailed verification and current limitations. Native features remain Windows-specific; reminders do not run when MyFocus is fully quit.
 
 ## Contributing
 
-Suggestions, bug reports and pull requests are welcome. When reporting an issue, include your MyFocus version, Windows version, steps to reproduce and expected behavior. Avoid sharing personal tasks or backup data.
-
-Please preserve offline operation, backward-compatible data handling and the focus-first design philosophy. Run the relevant tests before submitting changes.
-
-[Report an issue](https://github.com/gaurav160911/MyFocus/issues) · [Design notes](DESIGN.md)
+Bug reports and focused improvements are welcome. Open an [issue](https://github.com/gaurav160911/MyFocus/issues) with reproduction steps, Windows version, MyFocus version, and screenshots when relevant. Keep pull requests scoped, preserve existing behavior and run the relevant tests. Do not include private task data in issue attachments.
 
 ## License
 
-MyFocus is open source under the [MIT License](LICENSE).
+Released under the [MIT License](LICENSE).
 
 ---
 
 <div align="center">
 
-**MyFocus — Less planning. More doing.**
+**MyFocus — Productivity that lives on your desktop.**
 
-Built for people who want to spend less time managing work and more time completing it.
-
-[Download MyFocus](https://github.com/gaurav160911/MyFocus/releases) · [View source](https://github.com/gaurav160911/MyFocus)
+If MyFocus helps you stay focused, consider starring the [repository](https://github.com/gaurav160911/MyFocus).
 
 </div>
