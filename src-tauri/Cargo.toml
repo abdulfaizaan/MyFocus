@@ -1,6 +1,6 @@
 [package]
 name = "my-focus"
-version = "0.1.1"
+version = "0.2.0"
 description = "A focused desktop productivity widget"
 authors = ["you"]
 license = ""
@@ -11,11 +11,15 @@ edition = "2021"
 tauri-build = { version = "1.5", features = [] }
 
 [dependencies]
-tauri = { version = "1.5", features = [ "fs-write-file", "window-set-resizable", "window-set-size", "dialog-save", "dialog-open", "fs-read-file", "window-center", "window-set-position", "window-set-decorations", "notification-all", "window-unminimize", "window-set-always-on-top", "window-show", "window-minimize", "window-start-dragging", "window-close", "global-shortcut-all", "window-hide", "notification", "global-shortcut", "system-tray", "shell-open", "window-set-skip-taskbar"] }
+tauri = { version = "1.5", features = ["window-start-dragging", "window-hide", "global-shortcut", "system-tray"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 
 tauri-plugin-single-instance = { git = "https://github.com/tauri-apps/plugins-workspace", branch = "v1" }
+
+[target.'cfg(windows)'.dependencies]
+tauri-winrt-notification = "0.8.1"
+windows = { version = "0.62.2", features = ["UI_Notifications", "Win32_UI_WindowsAndMessaging"] }
 
 [features]
 default = ["custom-protocol"]

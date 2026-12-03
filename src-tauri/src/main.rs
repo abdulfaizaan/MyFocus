@@ -3,17 +3,38 @@
     windows_subsystem = "windows"
 )]
 
+mod desktop;
+mod reminders;
+
+use desktop::DesktopState;
 use tauri::{
-    CustomMenuItem, GlobalShortcutManager, LogicalSize, Manager, Size, SystemTray, SystemTrayEvent,
-    SystemTrayMenu, SystemTrayMenuItem, Window, WindowEvent,
+    CustomMenuItem, LogicalSize, Manager, Size, State, SystemTray, SystemTrayEvent, SystemTrayMenu,
+    SystemTrayMenuItem, Window, WindowEvent,
 };
 
 /// Geometry constants.
 const LOGO_SIZE: f64 = 48.0;
-const WIDGET_WIDTH: f64 = 300.0;
-const WIDGET_MIN_HEIGHT: f64 = 150.0;
 const APP_WIDTH: f64 = 900.0;
 const APP_HEIGHT: f64 = 640.0;
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum WidgetPresentation {
+    Compact,
+    Expanded,
+    Deep,
+}
+
+impl WidgetPresentation {
+    fn size(&self, height: f64) -> Size {
+        let (width, minimum) = match self {
+            Self::Compact => (268.0, 112.0),
+            Self::Expanded => (324.0, 152.0),
+            Self::Deep => (324.0, 242.0),
+        };
+        Size::Logical(LogicalSize::new(width, height.max(minimum).min(470.0)))
+    }
+}
 
 fn toggle_visibility(window: &Window) {
     match window.is_visible() {
@@ -21,6 +42,7 @@ fn toggle_visibility(window: &Window) {
             let _ = window.hide();
         }
         _ => {
+            let _ = window.unminimize();
             let _ = window.show();
             let _ = window.set_focus();
         }
@@ -29,7 +51,14 @@ fn toggle_visibility(window: &Window) {
 
 /// Set the window to the tiny logo size (collapsed state).
 #[tauri::command]
-fn enter_logo_mode(window: Window, always_on_top: bool) -> Result<(), String> {
+fn enter_logo_mode(
+    window: Window,
+    state: State<DesktopState>,
+    always_on_top: bool,
+) -> Result<(), String> {
+    if desktop::is_capturing(&state) {
+        return Ok(());
+    }
     window.set_decorations(false).map_err(|e| e.to_string())?;
     window.set_resizable(false).map_err(|e| e.to_string())?;
     window
@@ -41,54 +70,65 @@ fn enter_logo_mode(window: Window, always_on_top: bool) -> Result<(), String> {
             height: LOGO_SIZE,
         }))
         .map_err(|e| e.to_string())?;
-    window
-        .set_skip_taskbar(true)
-        .map_err(|e| e.to_string())?;
+    window.set_skip_taskbar(true).map_err(|e| e.to_string())?;
+    desktop::restore_widget_position(&window);
     Ok(())
 }
 
 /// Resize the widget to exactly fit its content. Called from the frontend
 /// whenever the rendered height changes, so the widget never shows empty space.
 #[tauri::command]
-fn resize_widget(window: Window, height: f64) -> Result<(), String> {
-    let clamped = height.max(WIDGET_MIN_HEIGHT).min(520.0);
+fn resize_widget(
+    window: Window,
+    state: State<DesktopState>,
+    presentation: WidgetPresentation,
+    height: f64,
+) -> Result<(), String> {
+    if desktop::is_capturing(&state) {
+        return Ok(());
+    }
     window
-        .set_size(Size::Logical(LogicalSize {
-            width: WIDGET_WIDTH,
-            height: clamped,
-        }))
-        .map_err(|e| e.to_string())
+        .set_size(presentation.size(height))
+        .map_err(|e| e.to_string())?;
+    desktop::clamp_window_to_monitor(&window);
+    Ok(())
 }
 
 /// Switch to the frameless always-on-top widget.
 #[tauri::command]
-fn enter_widget_mode(window: Window, always_on_top: bool) -> Result<(), String> {
+fn enter_widget_mode(
+    window: Window,
+    state: State<DesktopState>,
+    always_on_top: bool,
+    presentation: WidgetPresentation,
+    height: f64,
+) -> Result<(), String> {
+    if desktop::is_capturing(&state) {
+        return Ok(());
+    }
     window.set_decorations(false).map_err(|e| e.to_string())?;
     window.set_resizable(false).map_err(|e| e.to_string())?;
     window
         .set_always_on_top(always_on_top)
         .map_err(|e| e.to_string())?;
     window
-        .set_size(Size::Logical(LogicalSize {
-            width: WIDGET_WIDTH,
-            height: WIDGET_MIN_HEIGHT,
-        }))
+        .set_size(presentation.size(height))
         .map_err(|e| e.to_string())?;
-    window
-        .set_skip_taskbar(true)
-        .map_err(|e| e.to_string())?;
+    window.set_skip_taskbar(true).map_err(|e| e.to_string())?;
+    desktop::restore_widget_position(&window);
     Ok(())
 }
 
 /// Switch to the full management window: decorated, resizable, not pinned.
 #[tauri::command]
-fn enter_app_mode(window: Window) -> Result<(), String> {
+fn enter_app_mode(window: Window, state: State<DesktopState>) -> Result<(), String> {
+    if desktop::is_capturing(&state) {
+        return Ok(());
+    }
     window.set_decorations(true).map_err(|e| e.to_string())?;
     window.set_resizable(true).map_err(|e| e.to_string())?;
     window.set_always_on_top(false).map_err(|e| e.to_string())?;
-    window
-        .set_skip_taskbar(false)
-        .map_err(|e| e.to_string())?;
+    window.set_skip_taskbar(false).map_err(|e| e.to_string())?;
     window
         .set_size(Size::Logical(LogicalSize {
             width: APP_WIDTH,
@@ -97,18 +137,6 @@ fn enter_app_mode(window: Window) -> Result<(), String> {
         .map_err(|e| e.to_string())?;
     let _ = window.center();
     let _ = window.set_focus();
-    Ok(())
-}
-
-#[tauri::command]
-fn set_always_on_top(window: Window, value: bool) -> Result<(), String> {
-    window.set_always_on_top(value).map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-fn set_opacity(_window: Window, _value: f64) -> Result<(), String> {
-    // Per-window opacity is not exposed by Tauri v1 on Windows.
-    // The frontend applies opacity to the widget surface instead.
     Ok(())
 }
 
@@ -125,7 +153,15 @@ fn set_autostart(enable: bool) -> Result<(), String> {
         let output = if enable {
             Command::new("reg")
                 .args([
-                    "add", key, "/v", "MyFocus", "/t", "REG_SZ", "/d", &exe, "/f",
+                    "add",
+                    key,
+                    "/v",
+                    "MyFocus",
+                    "/t",
+                    "REG_SZ",
+                    "/d",
+                    &format!("\"{exe}\""),
+                    "/f",
                 ])
                 .output()
         } else {
@@ -134,7 +170,8 @@ fn set_autostart(enable: bool) -> Result<(), String> {
                 .output()
         };
         match output {
-            Ok(_) => Ok(()),
+            Ok(result) if result.status.success() || !enable => Ok(()),
+            Ok(result) => Err(String::from_utf8_lossy(&result.stderr).trim().to_owned()),
             Err(e) => Err(e.to_string()),
         }
     }
@@ -149,6 +186,7 @@ fn main() {
     let tray_menu = SystemTrayMenu::new()
         .add_item(CustomMenuItem::new("open_widget", "Open Widget"))
         .add_item(CustomMenuItem::new("open_full_app", "Open Full App"))
+        .add_item(CustomMenuItem::new("add_task", "Quick Capture"))
         .add_native_item(SystemTrayMenuItem::Separator)
         .add_item(CustomMenuItem::new("toggle_startup", "Start with Windows"))
         .add_item(CustomMenuItem::new("toggle_aot", "Always on Top"))
@@ -156,11 +194,12 @@ fn main() {
         .add_item(CustomMenuItem::new("quit", "Quit My Focus"));
 
     tauri::Builder::default()
+        .manage(DesktopState::default())
         .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
             if let Some(window) = app.get_window("main") {
-                window.unminimize().unwrap();
-                window.show().unwrap();
-                window.set_focus().unwrap();
+                let _ = window.unminimize();
+                let _ = window.show();
+                let _ = window.set_focus();
             }
         }))
         .system_tray(SystemTray::new().with_menu(tray_menu))
@@ -169,9 +208,14 @@ fn main() {
             enter_logo_mode,
             enter_widget_mode,
             enter_app_mode,
-            set_always_on_top,
-            set_opacity,
-            set_autostart
+            set_autostart,
+            desktop::remember_widget_position,
+            desktop::begin_capture,
+            desktop::end_capture,
+            desktop::show_management,
+            desktop::configure_shortcut,
+            reminders::reminder_status,
+            reminders::show_reminder
         ])
         .on_system_tray_event(|app, event| {
             let window = match app.get_window("main") {
@@ -191,6 +235,9 @@ fn main() {
                         let _ = window.set_focus();
                         let _ = window.emit("tray://open-full-app", ());
                     }
+                    "add_task" => {
+                        let _ = window.emit("tray://add-task", ());
+                    }
                     "toggle_startup" => {
                         let _ = window.emit("tray://toggle-startup", ());
                     }
@@ -206,30 +253,6 @@ fn main() {
                 }
                 _ => {}
             }
-        })
-        .setup(|app| {
-            let window = app.get_window("main").expect("main window missing");
-
-            let toggle_target = window.clone();
-            if let Err(err) = app
-                .global_shortcut_manager()
-                .register("Ctrl+Space", move || toggle_visibility(&toggle_target))
-            {
-                eprintln!("Failed to register Ctrl+Space: {}", err);
-            }
-
-            let add_target = window.clone();
-            if let Err(err) = app.global_shortcut_manager().register("Ctrl+N", move || {
-                let _ = add_target.show();
-                let _ = add_target.set_focus();
-                let _ = add_target.emit("tray://add-task", ());
-            }) {
-                eprintln!("Failed to register Ctrl+N: {}", err);
-            }
-
-            let _ = window.set_always_on_top(true);
-            let _ = window.set_skip_taskbar(true);
-            Ok(())
         })
         .on_window_event(|event| {
             if let WindowEvent::CloseRequested { api, .. } = event.event() {

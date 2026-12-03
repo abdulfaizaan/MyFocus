@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { LongTermGoal } from '../models/types';
+import { GoalStatus, LongTermGoal } from '../models/types';
 import { progressService } from '../services/progressService';
 import { Check, ConfirmRow, Meter, Modal, fromInputValue, toDateInputValue } from './primitives';
+import { Icon } from './Icon';
+import { EmptyState } from './TaskCollections';
 
 const GoalEditor = ({ goal, onClose }: { goal: LongTermGoal; onClose: () => void }) => {
   const { patchGoal } = useApp();
@@ -62,7 +64,7 @@ const GoalEditor = ({ goal, onClose }: { goal: LongTermGoal; onClose: () => void
 };
 
 const GoalCard = ({ goal }: { goal: LongTermGoal }) => {
-  const { state, addMilestone, toggleMilestone, deleteMilestone, deleteGoal } = useApp();
+  const { state, addMilestone, toggleMilestone, deleteMilestone, deleteGoal, patchGoal, openTask } = useApp();
   const [newMilestone, setNewMilestone] = useState('');
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -70,6 +72,8 @@ const GoalCard = ({ goal }: { goal: LongTermGoal }) => {
   const progress = progressService.goalProgress(goal, state.dailyTasks);
   const breakdown = progressService.goalBreakdown(goal, state.dailyTasks);
   const linkedTasks = state.dailyTasks.filter((t) => t.parentLongTermGoalId === goal.id);
+  const next = goal.milestones.find((milestone) => milestone.status === 'pending')?.title
+    ?? linkedTasks.find((task) => task.status === 'pending')?.title;
 
   return (
     <article className="goal">
@@ -78,7 +82,7 @@ const GoalCard = ({ goal }: { goal: LongTermGoal }) => {
         <span className="goal__pct">{progress}%</span>
       </header>
 
-      <Meter value={progress} large />
+      <Meter value={progress} large label={goal.title + ' progress'} />
 
       <p className="goal__breakdown">
         {breakdown.milestonesTotal > 0 &&
@@ -91,8 +95,11 @@ const GoalCard = ({ goal }: { goal: LongTermGoal }) => {
       </p>
 
       {goal.description && <p className="goal__desc">{goal.description}</p>}
+      {goal.status === 'active' && next && <div className="goal-next"><Icon name="target" /><span>Next step · {next}</span></div>}
 
       {goal.milestones.length > 0 && (
+        <details className="goal-disclosure" open={goal.status === 'active' || undefined}>
+        <summary>Milestones <span>{breakdown.milestonesDone}/{breakdown.milestonesTotal}</span></summary>
         <ul className="sublist">
           {goal.milestones.map((m) => (
             <li key={m.id} className="subrow" data-done={m.status === 'completed' || undefined}>
@@ -113,17 +120,21 @@ const GoalCard = ({ goal }: { goal: LongTermGoal }) => {
             </li>
           ))}
         </ul>
+        </details>
       )}
 
       {linkedTasks.length > 0 && (
+        <details className="goal-disclosure">
+        <summary>Linked tasks <span>{breakdown.tasksDone}/{breakdown.tasksTotal}</span></summary>
         <ul className="goal__tasks">
           {linkedTasks.map((t) => (
             <li key={t.id} className="goal__task" data-done={t.status === 'completed' || undefined}>
-              <span className="goal__task-title">{t.title}</span>
+              <button type="button" className="goal__task-title linkbtn" onClick={() => openTask(t.id)}>{t.title}</button>
               <span className="goal__task-pct">{progressService.taskProgress(t)}%</span>
             </li>
           ))}
         </ul>
+        </details>
       )}
 
       <form
@@ -151,6 +162,7 @@ const GoalCard = ({ goal }: { goal: LongTermGoal }) => {
             Target{' '}
             {new Date(goal.targetDate).toLocaleDateString(undefined, {
               month: 'short',
+              day: 'numeric',
               year: 'numeric',
             })}
           </span>
@@ -165,8 +177,14 @@ const GoalCard = ({ goal }: { goal: LongTermGoal }) => {
         ) : (
           <div className="goal__actions">
             <button type="button" className="btn btn--ghost btn--sm" onClick={() => setEditing(true)}>
-              Edit
+              <Icon name="edit" /> Edit
             </button>
+            {goal.status === 'active' ? (
+              <button type="button" className="btn btn--ghost btn--sm" onClick={() => patchGoal(goal.id, { status: 'completed' })}>Mark complete</button>
+            ) : <button type="button" className="btn btn--ghost btn--sm" onClick={() => patchGoal(goal.id, { status: 'active' })}>Reopen</button>}
+            {goal.status !== 'archived' && (
+              <button type="button" className="btn btn--ghost btn--sm" onClick={() => patchGoal(goal.id, { status: 'archived' })}>Archive</button>
+            )}
             <button
               type="button"
               className="btn btn--ghost btn--sm"
@@ -185,19 +203,26 @@ const GoalCard = ({ goal }: { goal: LongTermGoal }) => {
 
 export const LongTermPage = ({ onAdd }: { onAdd: () => void }) => {
   const { state } = useApp();
-  const goals = state.longTermGoals.filter((g) => g.status === 'active');
+  const [filter, setFilter] = useState<GoalStatus>('active');
+  const goals = state.longTermGoals.filter((goal) => goal.status === filter);
 
   return (
     <div className="page">
       <header className="page__head">
         <div>
           <h1 className="page__title">Long-term</h1>
-          <p className="page__sub">Direction, not today's work</p>
+          <p className="page__sub">Goals, milestones, and linked work</p>
         </div>
         <button type="button" className="btn btn--primary" onClick={onAdd}>
           New goal
         </button>
       </header>
+      <div className="view-filters" aria-label="Goal status">
+        {(['active', 'completed', 'archived'] as const).map((status) => (
+          <button type="button" key={status} className="btn btn--ghost btn--sm" aria-pressed={filter === status}
+            onClick={() => setFilter(status)}>{status === 'active' ? 'Active' : status === 'completed' ? 'Completed' : 'Archived'}</button>
+        ))}
+      </div>
 
       {goals.length > 0 ? (
         <div className="goals">
@@ -206,16 +231,9 @@ export const LongTermPage = ({ onAdd }: { onAdd: () => void }) => {
           ))}
         </div>
       ) : (
-        <div className="blank">
-          <p className="blank__title">No long-term goals</p>
-          <p className="blank__sub">
-            Goals give your daily work a direction. Progress is calculated from the tasks and
-            milestones you attach.
-          </p>
-          <button type="button" className="btn btn--primary" onClick={onAdd}>
-            New goal
-          </button>
-        </div>
+        <EmptyState title={filter === 'active' ? 'No active goals' : 'No ' + filter + ' goals'}
+          detail={filter === 'active' ? 'Connect daily work to a longer-term result.' : 'Goals of this status appear here.'}
+          action={filter === 'active' && <button type="button" className="btn btn--primary" onClick={onAdd}>New goal</button>} />
       )}
     </div>
   );

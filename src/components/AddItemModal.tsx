@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { Priority } from '../models/types';
+import { Priority, RepeatCadence, TaskBucket } from '../models/types';
 import { Modal, fromInputValue } from './primitives';
+import { RepeatField } from './RepeatField';
 
 type Kind = 'task' | 'goal';
 
@@ -15,9 +16,11 @@ type Kind = 'task' | 'goal';
  */
 export const AddItemModal = ({
   initialKind = 'task',
+  bucket,
   onClose,
 }: {
   initialKind?: Kind;
+  bucket?: TaskBucket;
   onClose: () => void;
 }) => {
   const { state, addTask, addGoal } = useApp();
@@ -29,6 +32,7 @@ export const AddItemModal = ({
   const [description, setDescription] = useState('');
   const [deadline, setDeadline] = useState('');
   const [priority, setPriority] = useState<Priority>('normal');
+  const [repeat, setRepeat] = useState<RepeatCadence>();
   const [goalId, setGoalId] = useState('');
   const [targetDate, setTargetDate] = useState('');
   const [childInput, setChildInput] = useState('');
@@ -57,6 +61,8 @@ export const AddItemModal = ({
         priority,
         parentLongTermGoalId: goalId || undefined,
         subtaskTitles: children,
+        repeat,
+        bucket,
       });
     } else {
       addGoal({
@@ -150,6 +156,7 @@ export const AddItemModal = ({
                     </select>
                   </label>
                 </div>
+                <RepeatField value={repeat} onChange={setRepeat} />
 
                 {activeGoals.length > 0 && (
                   <label className="field">

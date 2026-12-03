@@ -8,65 +8,31 @@
   },
   "package": {
     "productName": "My Focus",
-    "version": "0.1.1"
+    "version": "0.2.0"
   },
   "tauri": {
     "allowlist": {
       "all": false,
-      "shell": {
-        "all": false,
-        "open": true
-      },
       "window": {
-        "all": false,
-        "close": true,
         "hide": true,
-        "show": true,
-        "minimize": true,
-        "unminimize": true,
-        "startDragging": true,
-        "setAlwaysOnTop": true,
-        "setSize": true,
-        "setResizable": true,
-        "setDecorations": true,
-        "setPosition": true,
-        "setSkipTaskbar": true,
-        "center": true
-      },
-      "notification": {
-        "all": true
-      },
-      "globalShortcut": {
-        "all": true
-      },
-      "dialog": {
-        "all": false,
-        "save": true,
-        "open": true
-      },
-      "fs": {
-        "all": false,
-        "readFile": true,
-        "writeFile": true,
-        "scope": ["$DOCUMENT/*", "$DOWNLOAD/*", "$DESKTOP/*"]
+        "startDragging": true
       }
     },
     "bundle": {
       "active": true,
       "targets": "all",
       "identifier": "com.github.banasa.myfocus",
-      "icon": [
-        "icons/icon.ico"
-      ]
+      "icon": ["icons/icon.ico"]
     },
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'",
+      "devCsp": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost ws://localhost:1420; object-src 'none'; base-uri 'none'"
     },
     "windows": [
       {
         "fullscreen": false,
         "resizable": false,
-        "title": "My Focus",
+        "title": "MyFocus",
         "label": "main",
         "width": 48,
         "height": 48,

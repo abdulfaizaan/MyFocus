@@ -1,5 +1,6 @@
 import { DailyTask, Priority } from '../models/types';
 import { urgencyService } from './urgencyService';
+import { isEligible } from './workflowService';
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -24,6 +25,21 @@ const PRIORITY_WEIGHT: Record<Priority, number> = {
  * the margin.
  */
 export const FOCUS_SWITCH_MARGIN = 12;
+
+function effectiveDeadline(task: DailyTask): number | undefined {
+  return task.subtasks.reduce<number | undefined>(
+    (earliest, sub) => sub.status === 'pending' && sub.deadline !== undefined
+      ? Math.min(earliest ?? sub.deadline, sub.deadline)
+      : earliest,
+    task.deadline
+  );
+}
+
+function deadlineBand(deadline: number | undefined, now: number): number {
+  if (deadline === undefined) return 0;
+  if (deadline < now) return 3;
+  return deadline - now <= 6 * HOUR ? 2 : 1;
+}
 
 export const focusService = {
   /**
@@ -70,17 +86,9 @@ export const focusService = {
    * the same task and the same clock always produce the same number.
    */
   calculateFocusScore(task: DailyTask, now: number = Date.now()): number {
-    let score = this.deadlinePressure(task.deadline, now);
-
-    score += PRIORITY_WEIGHT[task.priority];
-
-    // A subtask deadline that is sooner than the parent's raises the parent.
-    for (const sub of task.subtasks) {
-      if (sub.status === 'pending' && sub.deadline) {
-        const subPressure = this.deadlinePressure(sub.deadline, now);
-        if (subPressure > score) score = subPressure;
-      }
-    }
+    const deadline = effectiveDeadline(task);
+    const priorityScale = deadlineBand(deadline, now) >= 2 ? 0.3 : 1;
+    let score = this.deadlinePressure(deadline, now) + PRIORITY_WEIGHT[task.priority] * priorityScale;
 
     // Work already underway is cheaper to finish than work not yet started.
     const total = task.subtasks.length;
@@ -95,13 +103,17 @@ export const focusService = {
   /** Pending tasks, best first. */
   rankTasks(tasks: DailyTask[], now: number = Date.now()): DailyTask[] {
     return tasks
-      .filter((t) => t.status === 'pending')
-      .map((task) => ({ task, score: this.calculateFocusScore(task, now) }))
+      .filter((task) => isEligible(task, now))
+      .map((task) => {
+        const deadline = effectiveDeadline(task);
+        return { task, deadline, band: deadlineBand(deadline, now), score: this.calculateFocusScore(task, now) };
+      })
       .sort((a, b) => {
+        if (b.band !== a.band) return b.band - a.band;
         if (b.score !== a.score) return b.score - a.score;
         // Stable, deterministic tie-breakers.
-        if (a.task.deadline && b.task.deadline && a.task.deadline !== b.task.deadline) {
-          return a.task.deadline - b.task.deadline;
+        if (a.deadline !== undefined && b.deadline !== undefined && a.deadline !== b.deadline) {
+          return a.deadline - b.deadline;
         }
         if (a.task.createdAt !== b.task.createdAt) return a.task.createdAt - b.task.createdAt;
         return a.task.id.localeCompare(b.task.id);
@@ -126,11 +138,19 @@ export const focusService = {
     const ranked = this.rankTasks(tasks, now);
     if (ranked.length === 0) return null;
 
+    return this.chooseRanked(ranked, currentFocusId, now);
+  },
+
+  chooseRanked(ranked: DailyTask[], currentFocusId: string | undefined, now: number): DailyTask | null {
     const leader = ranked[0];
+    if (!leader) return null;
     if (!currentFocusId || currentFocusId === leader.id) return leader;
 
     const incumbent = ranked.find((t) => t.id === currentFocusId);
     if (!incumbent) return leader;
+    if (deadlineBand(effectiveDeadline(leader), now) > deadlineBand(effectiveDeadline(incumbent), now)) {
+      return leader;
+    }
 
     const leaderScore = this.calculateFocusScore(leader, now);
     const incumbentScore = this.calculateFocusScore(incumbent, now);

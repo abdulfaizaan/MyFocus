@@ -1,5 +1,7 @@
 export type Priority = 'low' | 'normal' | 'high' | 'critical';
 export type Status = 'pending' | 'completed';
+export type RepeatCadence = 'daily' | 'weekdays' | 'weekly';
+export type TaskBucket = 'inbox' | 'later';
 export type GoalStatus = 'active' | 'completed' | 'archived';
 export type UrgencyLevel =
   | 'normal'
@@ -12,7 +14,8 @@ export type UrgencyLevel =
 /** Which window chrome is being rendered. The widget and the full app are the same page. */
 export type ViewMode = 'collapsed' | 'widget' | 'app';
 
-export type NavSection = 'daily' | 'longterm' | 'settings';
+export type WidgetPresentation = 'compact' | 'expanded' | 'deep';
+export type NavSection = 'daily' | 'inbox' | 'longterm' | 'history' | 'settings';
 
 /** Level 3. Cannot contain children — the hierarchy stops here. */
 export interface Subtask {
@@ -37,6 +40,37 @@ export interface DailyTask {
   status: Status;
   completedAt?: number;
   subtasks: Subtask[];
+  bucket?: TaskBucket;
+  archivedAt?: number;
+  snoozedUntil?: number;
+  remindAfter?: number;
+  repeat?: RepeatCadence;
+  previousOccurrenceId?: string;
+}
+
+export interface DailyPlan {
+  day: string;
+  taskIds: string[];
+}
+
+export interface FocusSession {
+  taskId: string;
+  phase: 'focus' | 'break';
+  endsAt: number;
+  minutes: number;
+  workMinutes?: number;
+  pausedRemainingMs?: number;
+}
+
+export interface ChecklistTemplate {
+  id: string;
+  title: string;
+  subtasks: string[];
+}
+
+export interface Shortcuts {
+  toggle: string;
+  capture: string;
 }
 
 /**
@@ -65,11 +99,17 @@ export interface AppSettings {
   theme: 'light' | 'dark' | 'system';
   alwaysOnTop: boolean;
   widgetOpacity: number;
+  widgetDefault: Exclude<WidgetPresentation, 'deep'>;
+  autoDeepFocus: boolean;
+  reduceMotion: boolean;
   startWithWindows: boolean;
   notificationsEnabled: boolean;
+  finalHourReminders: boolean;
+  overdueReminders: boolean;
   notificationSound: boolean;
   /** Hours before a deadline at which the first warning fires. */
   deadlineWarningHours: number;
+  shortcuts: Shortcuts;
 }
 
 export interface AppState {
@@ -78,12 +118,18 @@ export interface AppState {
   settings: AppSettings;
   /** Task that currently holds focus. Persisted so focus survives a restart. */
   focusTaskId?: string;
-  /** Deadline notifications already delivered, keyed `taskId:level`. */
+  manualFocusTaskId?: string;
+  todayPlan?: DailyPlan;
+  focusSession?: FocusSession;
+  templates: ChecklistTemplate[];
+  /** Deadline reminders accepted by the OS, keyed by task, deadline, and stage. */
   notifiedKeys: string[];
   schemaVersion: number;
 }
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
+
+export const DEFAULT_SHORTCUTS: Shortcuts = { toggle: 'Ctrl+Space', capture: 'Ctrl+N' };
 
 export const PRIORITY_LABELS: Record<Priority, string> = {
   low: 'Low',

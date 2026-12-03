@@ -1,12 +1,12 @@
 {
   "name": "my-focus",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "A small floating desktop widget for Windows that answers one question: what should I work on right now?",
   "author": "banasa",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/banasa/my-focus.git"
+    "url": "https://github.com/gaurav160911/MyFocus.git"
   },
   "type": "module",
   "scripts": {

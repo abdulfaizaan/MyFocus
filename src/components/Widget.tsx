@@ -1,263 +1,210 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
+import { DailyTask } from '../models/types';
 import { urgencyService } from '../services/urgencyService';
 import { progressService } from '../services/progressService';
 import { windowService } from '../services/windowService';
+import { FocusSessionPanel, NextStep } from './FocusSessionPanel';
+import { Icon } from './Icon';
+import { Check, DueChip, Meter } from './primitives';
 
-/**
- * The floating widget.
- *
- * Has two states:
- * 1. COLLAPSED — a tiny circular logo. Click to expand.
- * 2. EXPANDED — the full compact widget showing focus task + other tasks.
- *    Click-outside collapses it back to the logo.
- *
- * The widget measures its own rendered height and asks the native window to
- * match it, so it is never larger than the content it is showing.
- */
-export const Widget = () => {
-  const { state, now, focusTask, otherTasks, toggleTask, toggleSubtask, setViewMode, viewMode } = useApp();
-  const [showOtherTasks, setShowOtherTasks] = useState(false);
+function WidgetDeadline({ task }: { task: DailyTask }) {
+  const { now } = useApp();
+  const deadline = task.subtasks.reduce<number | undefined>((first, step) =>
+    step.status === 'pending' && step.deadline ? Math.min(first ?? step.deadline, step.deadline) : first,
+  task.deadline);
+  return <DueChip text={deadline ? urgencyService.formatDeadlineSentence(deadline, now) : 'No deadline'}
+    urgency={urgencyService.effectiveUrgency(task, now)} />;
+}
+
+export function Widget() {
+  const {
+    state, now, focusTask, focusReason, focusOn, urgentTask, otherTasks, toggleTask, snoozeTask,
+    setViewMode, viewMode, widgetPresentation, setWidgetPresentation, captureOpen, openCapture, openTask,
+  } = useApp();
+  const [showNext, setShowNext] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const widgetRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDetailsElement>(null);
+  const menuItemsRef = useRef<HTMLDivElement>(null);
+  const launcherPointer = useRef<{ x: number; y: number; dragged: boolean }>();
+  const collapsed = viewMode === 'collapsed';
+  const compact = widgetPresentation === 'compact';
+  const deep = widgetPresentation === 'deep';
+  const sessionTask = deep && state.focusSession
+    ? state.dailyTasks.find((task) => task.id === state.focusSession?.taskId)
+    : undefined;
+  const task = sessionTask ?? focusTask;
+  const urgency = task ? urgencyService.effectiveUrgency(task, now) : 'normal';
+  const progress = task ? progressService.taskProgress(task) : 0;
+  const steps = task ? progressService.subtaskCount(task) : null;
 
-  const isCollapsed = viewMode === 'collapsed';
-  const isWidgetExpanded = viewMode === 'widget';
-
-  const urgency = focusTask ? urgencyService.effectiveUrgency(focusTask, now) : 'normal';
-  const { completed, total } = focusTask
-    ? progressService.subtaskCount(focusTask)
-    : { completed: 0, total: 0 };
-  const progress = focusTask ? progressService.taskProgress(focusTask) : 0;
-
-  // Keep the OS window exactly as tall as the content (only when expanded).
   useLayoutEffect(() => {
-    if (isCollapsed) return;
-    const el = bodyRef.current;
-    if (!el) return;
-
-    const sync = () => void windowService.fitWidgetHeight(el.scrollHeight);
+    if (collapsed || captureOpen || !bodyRef.current) return;
+    const content = bodyRef.current;
+    const menuItems = menuItemsRef.current;
+    const menu = menuRef.current;
+    const sync = () => {
+      const menuHeight = menu?.open && menuItems ? menuItems.offsetTop + menuItems.offsetHeight + 7 : 0;
+      void windowService.fitWidgetHeight(widgetPresentation, Math.max(content.offsetHeight, menuHeight) + 2);
+    };
     sync();
-
     const observer = new ResizeObserver(sync);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [isCollapsed, showOtherTasks, focusTask?.id, otherTasks.length]);
-
-  // Collapse the "other tasks" section again when there is nothing to show.
-  useEffect(() => {
-    if (showOtherTasks && otherTasks.length === 0) setShowOtherTasks(false);
-  }, [showOtherTasks, otherTasks.length]);
-
-  // Click-outside-to-collapse: when expanded widget, clicking outside collapses to logo.
-  useEffect(() => {
-    if (!isWidgetExpanded) return;
-
-    let unlisten: (() => void) | undefined;
-    void (async () => {
-      unlisten = await windowService.onBlur(() => {
-        setViewMode('collapsed');
-      });
-    })();
-
-    // Handle clicks within the webview transparent area
-    const handleClickOutside = (e: PointerEvent) => {
-      const el = widgetRef.current;
-      if (!el) return;
-      // Check if click is outside the widget
-      if (!el.contains(e.target as Node)) {
-        setViewMode('collapsed');
-      }
-    };
-
-    // Use a short delay so the expand-click doesn't immediately collapse
-    const timer = setTimeout(() => {
-      document.addEventListener('pointerdown', handleClickOutside, true);
-    }, 100);
-
+    observer.observe(content);
+    if (menuItems) observer.observe(menuItems);
+    menu?.addEventListener('toggle', sync);
     return () => {
-      clearTimeout(timer);
-      document.removeEventListener('pointerdown', handleClickOutside, true);
-      if (unlisten) unlisten();
+      observer.disconnect();
+      menu?.removeEventListener('toggle', sync);
     };
-  }, [isWidgetExpanded, setViewMode]);
+  }, [collapsed, captureOpen, widgetPresentation]);
 
-  const upcomingCount = state.dailyTasks.filter((t) => t.status === 'pending').length;
+  useEffect(() => {
+    if (collapsed || captureOpen || widgetPresentation !== 'expanded' || state.focusSession) return;
+    let active = true;
+    const subscription = windowService.onBlur(() => {
+      if (active) setViewMode('collapsed');
+    });
+    return () => {
+      active = false;
+      void subscription.then((unlisten) => unlisten());
+    };
+  }, [collapsed, captureOpen, widgetPresentation, state.focusSession, setViewMode]);
 
-  // ── COLLAPSED: tiny logo button ──
-  if (isCollapsed) {
+  useEffect(() => {
+    if (collapsed || captureOpen || !menuRef.current) return;
+    const menu = menuRef.current;
+    const close = (event: PointerEvent) => {
+      if (!menu.contains(event.target as Node)) menu.open = false;
+    };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [collapsed, captureOpen, widgetPresentation]);
+
+  const drag = (event: React.PointerEvent) => {
+    if (event.button !== 0 || (event.target as HTMLElement).closest('button, summary')) return;
+    void windowService.startDragging();
+  };
+
+  if (collapsed) {
     return (
       <div className="widget-logo-root" data-tauri-drag-region>
-        <button
-          type="button"
-          className="widget-logo"
-          onClick={() => setViewMode('widget')}
-          title="My Focus — click to open"
-          aria-label="Open My Focus widget"
-          data-tauri-drag-region
-        >
-          <img
-            className="widget-logo__img"
-            src="/logo.png"
-            alt="My Focus Logo"
-            draggable={false}
-            data-tauri-drag-region
-          />
+        <button type="button" className="widget-logo" onClick={() => {
+          if (!launcherPointer.current?.dragged) setViewMode('widget');
+          launcherPointer.current = undefined;
+        }}
+          onPointerDown={(event) => {
+            if (event.button === 0 && event.pointerType === 'mouse') {
+              launcherPointer.current = { x: event.clientX, y: event.clientY, dragged: false };
+            }
+          }}
+          onPointerMove={(event) => {
+            const start = launcherPointer.current;
+            if (start && !start.dragged && (event.buttons & 1) && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 4) {
+              start.dragged = true;
+              void windowService.startDragging();
+            }
+          }}
+          onKeyDown={() => { launcherPointer.current = undefined; }}
+          title={state.focusSession ? 'Open MyFocus widget · Session in progress' : 'Open MyFocus widget'}
+          aria-label={state.focusSession ? 'Open MyFocus widget, session in progress' : 'Open MyFocus widget'}>
+          <Icon name="focus" size={26} />
+          {state.focusSession && <span className="launcher-status" />}
         </button>
       </div>
     );
   }
 
-  // ── EXPANDED: full widget ──
+  function menuAction(action: () => void) {
+    if (menuRef.current) menuRef.current.open = false;
+    action();
+  }
+
   return (
-    <div className="widget" data-urgency={focusTask ? urgency : undefined} ref={widgetRef}>
-      <header
-        className="widget__bar"
-        onPointerDown={(e) => {
-          if ((e.target as HTMLElement).closest('button')) return;
-          void windowService.startDragging();
-        }}
-      >
-        <span className="widget__brand">My Focus</span>
-        <div className="widget__bar-actions">
-          {otherTasks.length > 0 && (
-            <button
-              type="button"
-              className="iconbtn"
-              onClick={() => setShowOtherTasks((v) => !v)}
-              title={showOtherTasks ? 'Show less' : `Show ${otherTasks.length} more`}
-              aria-label={showOtherTasks ? 'Collapse' : 'Expand'}
-            >
-              {showOtherTasks ? '–' : '+'}
-            </button>
-          )}
-          <button
-            type="button"
-            className="iconbtn"
-            onClick={() => setViewMode('collapsed')}
-            title="Collapse to logo"
-            aria-label="Collapse widget"
-          >
-            _
-          </button>
-          <button
-            type="button"
-            className="iconbtn"
-            onClick={() => setViewMode('app')}
-            title="Open full app"
-            aria-label="Open full app"
-          >
-            ↗
-          </button>
-          <button
-            type="button"
-            className="iconbtn"
-            onClick={() => void windowService.hide()}
-            title="Hide (Ctrl+Space)"
-            aria-label="Hide widget"
-          >
-            ×
-          </button>
-        </div>
-      </header>
+    <div className="adaptive-widget" data-presentation={widgetPresentation} data-urgency={urgency}>
+      <div className="adaptive-scroll">
+        <div ref={bodyRef} className="adaptive-content">
+          <header className="adaptive-header" onPointerDown={drag}>
+            <span className="widget-wordmark"><Icon name="focus" size={17} /> <span>{deep ? 'Deep Focus' : 'MyFocus'}</span></span>
+            <div className="widget-tools">
+              {compact && <button type="button" className="iconbtn" title="Expand widget" aria-label="Expand widget" onClick={() => setWidgetPresentation('expanded')}><Icon name="widget" /></button>}
+              {!compact && <button type="button" className="iconbtn" title="Open full app" aria-label="Open full app" onClick={() => setViewMode('app')}><Icon name="expand" /></button>}
+              <details className="widget-menu" ref={menuRef} onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                  event.currentTarget.open = false;
+                  event.currentTarget.querySelector('summary')?.focus();
+                }
+              }}>
+                <summary className="iconbtn" title="Widget actions" aria-label="Widget actions"><Icon name="more" /></summary>
+                <div className="widget-menu__items" ref={menuItemsRef}>
+                  {compact && <button type="button" onClick={() => menuAction(() => setViewMode('app'))}>Open full app</button>}
+                  {!compact && <button type="button" onClick={() => menuAction(() => setWidgetPresentation('compact'))}>Compact widget</button>}
+                  {deep && <button type="button" onClick={() => menuAction(() => setWidgetPresentation('expanded'))}>Expanded widget</button>}
+                  {!deep && task && <button type="button" onClick={() => menuAction(() => setWidgetPresentation('deep'))}>Deep Focus</button>}
+                  <button type="button" onClick={() => menuAction(openCapture)}>Quick capture</button>
+                  {task && <button type="button" onClick={() => menuAction(() => openTask(task.id))}>Edit task</button>}
+                  {task && <button type="button" onClick={() => menuAction(() => snoozeTask(task.id))}>Snooze until tomorrow</button>}
+                  {task && compact && <button type="button" onClick={() => menuAction(() => toggleTask(task.id))}>Complete task</button>}
+                  {task && state.manualFocusTaskId === task.id && (
+                    <button type="button" onClick={() => menuAction(() => focusOn())}>Use automatic focus</button>
+                  )}
+                  <button type="button" onClick={() => menuAction(() => void windowService.hide())}>Hide to tray</button>
+                </div>
+              </details>
+              <button type="button" className="iconbtn" title="Collapse to launcher" aria-label="Collapse to launcher" onClick={() => setViewMode('collapsed')}><Icon name="minimize" /></button>
+            </div>
+          </header>
 
-      <div className="widget__body" ref={bodyRef}>
-        {focusTask ? (
-          <>
-            <section className="wfocus">
-              <div className="wfocus__label">
-                <span className="urgency-dot" aria-hidden="true" />
-                Focus now
-              </div>
-
-              <h1 className="wfocus__title" title={focusTask.title}>
-                {focusTask.title}
-              </h1>
-
-              {focusTask.deadline ? (
-                <p className="wfocus__due">
-                  {urgencyService.formatDeadlineSentence(focusTask.deadline, now)}
-                </p>
-              ) : (
-                <p className="wfocus__due wfocus__due--muted">No deadline</p>
-              )}
-
-              {total > 0 && (
-                <div className="wfocus__progress">
-                  <div className="meter" role="progressbar" aria-valuenow={progress}>
-                    <span className="meter__fill" style={{ width: `${progress}%` }} />
-                  </div>
-                  <span className="wfocus__count">
-                    {completed}/{total}
-                  </span>
+          {task ? (
+            <section className="adaptive-task" key={task.id + widgetPresentation} aria-label={deep ? 'Deep Focus task' : 'Current focus task'}>
+              {!compact && !deep && <p className="ui-meta widget-reason">{focusReason}</p>}
+              <h1 title={task.title}>{task.title}</h1>
+              {!deep && (
+                <div className="widget-meta">
+                  <WidgetDeadline task={task} />
+                  {!compact && steps && steps.total > 0 && <span>{steps.completed}/{steps.total} steps · {progress}%</span>}
                 </div>
               )}
-
-              <button type="button" className="btn btn--primary btn--block" onClick={() => toggleTask(focusTask.id)}>
-                Complete
-              </button>
+              {!deep && steps && steps.total > 0 && <Meter value={progress} label="Task completion" />}
+              {!compact && !deep && <NextStep task={task} />}
+              <div className="widget-session">
+                <FocusSessionPanel variant={deep ? 'deep' : compact ? 'compact' : 'inline'} />
+              </div>
+              {!deep && !compact && (
+                <div className="widget-actions">
+                  <button type="button" className="btn btn--ghost btn--sm" onClick={() => toggleTask(task.id)}><Icon name="check"/> Complete</button>
+                  <button type="button" className="btn btn--ghost btn--sm" onClick={openCapture}><Icon name="plus"/> Capture</button>
+                </div>
+              )}
             </section>
+          ) : (
+            <section className="adaptive-task">
+              <h1>{state.todayPlan && state.dailyTasks.some((item) => item.status === 'completed' && state.todayPlan?.taskIds.includes(item.id)) ? 'Today’s plan is clear' : 'Nothing in focus'}</h1>
+              <button type="button" className="btn btn--primary btn--sm" onClick={openCapture}><Icon name="plus" /> Quick capture</button>
+            </section>
+          )}
 
-            {showOtherTasks && otherTasks.length > 0 && (
-              <section className="wnext">
-                <h2 className="wnext__label">Next up</h2>
-                <ul className="wnext__list">
-                  {otherTasks.slice(0, 5).map((task) => (
-                    <li key={task.id} className="wrow">
-                      <button
-                        type="button"
-                        className="check"
-                        onClick={() => toggleTask(task.id)}
-                        aria-label={`Complete ${task.title}`}
-                      />
-                      <span className="wrow__title">{task.title}</span>
-                      {task.deadline && (
-                        <span
-                          className="wrow__due"
-                          data-urgency={urgencyService.effectiveUrgency(task, now)}
-                        >
-                          {urgencyService.formatTimeRemaining(task.deadline, now)}
-                        </span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-
-            {!showOtherTasks && focusTask.subtasks.some((s) => s.status === 'pending') && (
-              <section className="wnext">
-                <ul className="wnext__list">
-                  {focusTask.subtasks
-                    .filter((s) => s.status === 'pending')
-                    .slice(0, 2)
-                    .map((sub) => (
-                      <li key={sub.id} className="wrow">
-                        <button
-                          type="button"
-                          className="check"
-                          onClick={() => toggleSubtask(focusTask.id, sub.id)}
-                          aria-label={`Complete ${sub.title}`}
-                        />
-                        <span className="wrow__title wrow__title--sub">{sub.title}</span>
-                      </li>
-                    ))}
-                </ul>
-              </section>
-            )}
-          </>
-        ) : (
-          <section className="wempty">
-            <p className="wempty__title">All caught up</p>
-            <p className="wempty__sub">
-              {upcomingCount === 0 ? 'Nothing scheduled' : `${upcomingCount} pending`}
-            </p>
-            <button type="button" className="btn btn--ghost btn--block" onClick={() => setViewMode('app')}>
-              Open full app
+          {urgentTask && !deep && !compact && (
+            <button className="widget-urgent" type="button" onClick={() => openTask(urgentTask.id)}>
+              Urgent · {urgentTask.title}
             </button>
-          </section>
-        )}
+          )}
+          {!compact && !deep && otherTasks.length > 0 && (
+            <details className="adaptive-next" open={showNext || undefined} onToggle={(e) => setShowNext(e.currentTarget.open)}>
+              <summary>Next up <span>{Math.min(5, otherTasks.length)}</span></summary>
+              <ul>
+                {otherTasks.slice(0, 5).map((next) => (
+                  <li key={next.id}>
+                    <Check checked={false} label={'Complete ' + next.title} onToggle={() => toggleTask(next.id)} />
+                    <button type="button" className="adaptive-next__task" title={next.title}
+                      onClick={() => state.focusSession ? openTask(next.id) : focusOn(next.id)}>{next.title}</button>
+                    {next.deadline && <time>{urgencyService.formatTimeRemaining(next.deadline, now)}</time>}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
       </div>
     </div>
   );
-};
+}

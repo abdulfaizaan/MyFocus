@@ -13,13 +13,16 @@ import {
   resolvePreset,
 } from './primitives';
 import { TaskEditor } from './TaskEditor';
+import { TaskWorkflowActions } from './TaskWorkflowActions';
+import { Icon } from './Icon';
+import { MAX_TODAY_TASKS } from '../services/workflowService';
 
 /**
  * A task in the "Other tasks" list. Collapsed by default; expanding reveals
  * subtasks and the management actions. Keeping actions behind expansion is what
  * lets the list stay scannable.
  */
-export const TaskRow = ({ task }: { task: DailyTask }) => {
+export const TaskRow = ({ task, triage = false }: { task: DailyTask; triage?: boolean }) => {
   const {
     now,
     toggleTask,
@@ -28,6 +31,11 @@ export const TaskRow = ({ task }: { task: DailyTask }) => {
     deleteSubtask,
     addSubtask,
     rescheduleTask,
+    state,
+    focusTask,
+    todayIds,
+    moveTask,
+    snoozeTask,
   } = useApp();
 
   const [open, setOpen] = useState(false);
@@ -39,14 +47,18 @@ export const TaskRow = ({ task }: { task: DailyTask }) => {
   const { completed, total } = progressService.subtaskCount(task);
   const progress = progressService.taskProgress(task);
   const overdue = urgency === 'overdue';
+  const done = task.status === 'completed';
+  const snoozed = (task.snoozedUntil ?? 0) > now;
+  const planFull = todayIds.length >= MAX_TODAY_TASKS;
+  const linkedGoal = state.longTermGoals.find((goal) => goal.id === task.parentLongTermGoalId);
 
   return (
-    <li className="trow" data-urgency={urgency} data-open={open || undefined}>
+    <li className="trow" data-urgency={urgency} data-open={open || undefined} data-done={done || undefined}>
       <div className="trow__main">
         <Check
-          checked={false}
+          checked={done}
           onToggle={() => toggleTask(task.id)}
-          label={`Complete ${task.title}`}
+          label={`${done ? 'Reopen' : 'Complete'} ${task.title}`}
         />
 
         <button
@@ -55,14 +67,20 @@ export const TaskRow = ({ task }: { task: DailyTask }) => {
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
         >
-          <span className="trow__title">{task.title}</span>
+          <span className="trow__primary"><span className="trow__title" title={task.title}>{task.title}</span>
+            {linkedGoal && <span className="ui-meta"><Icon name="target" size={13} /> {linkedGoal.title}</span>}
+            {triage && <time className="ui-meta">{new Date(task.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</time>}
+          </span>
           <span className="trow__meta">
+            {focusTask?.id === task.id && <span className="trow__count active-task-marker">In focus</span>}
             {total > 0 && (
               <span className="trow__count">
                 {completed}/{total}
               </span>
             )}
             <PriorityTag priority={task.priority} />
+            {snoozed && <span className="trow__count">Snoozed</span>}
+            {task.repeat && <span className="trow__count"><Icon name="repeat" size={13} /> {task.repeat}</span>}
             {task.deadline && (
               <DueChip
                 text={urgencyService.formatTimeRemaining(task.deadline, now)}
@@ -70,7 +88,14 @@ export const TaskRow = ({ task }: { task: DailyTask }) => {
               />
             )}
           </span>
+          <Icon name="chevron" size={14} />
         </button>
+        {snoozed && <button type="button" className="btn btn--ghost btn--sm" onClick={() => snoozeTask(task.id, true)}>Wake</button>}
+        {triage && !done && (
+          <button type="button" className="btn btn--ghost btn--sm triage-today" disabled={planFull}
+            title={planFull ? 'Today already has three pending tasks' : undefined}
+            onClick={() => moveTask(task.id, 'today')}>{planFull ? 'Today full' : 'Add to Today'}</button>
+        )}
       </div>
 
       {total > 0 && !open && (
@@ -134,7 +159,10 @@ export const TaskRow = ({ task }: { task: DailyTask }) => {
               value={newSubtask}
               onChange={(e) => setNewSubtask(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Escape') setNewSubtask('');
+                if (e.key === 'Escape' && newSubtask) {
+                  e.stopPropagation();
+                  setNewSubtask('');
+                }
               }}
             />
             <button type="submit" className="btn btn--ghost btn--sm" disabled={!newSubtask.trim()}>
@@ -157,6 +185,8 @@ export const TaskRow = ({ task }: { task: DailyTask }) => {
               ))}
             </div>
           )}
+
+          {!done && <TaskWorkflowActions task={task} />}
 
           {confirming ? (
             <ConfirmRow

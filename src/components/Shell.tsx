@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { NavSection } from '../models/types';
 import { windowService } from '../services/windowService';
@@ -6,137 +6,97 @@ import { DailyPage } from './DailyPage';
 import { LongTermPage } from './LongTermPage';
 import { SettingsPage } from './SettingsPage';
 import { AddItemModal } from './AddItemModal';
+import { TaskEditor } from './TaskEditor';
+import { HistoryPage, InboxPage } from './TaskCollections';
+import { Icon, IconName } from './Icon';
 
-/**
- * The full application: a narrow icon rail plus one page at a time.
- *
- * Only three destinations exist — Daily, Long-term, Settings. Progress,
- * notifications and focus are not pages; they live inside the things they
- * describe.
- */
-
-const NAV: { id: NavSection; label: string; glyph: string }[] = [
-  { id: 'daily', label: 'Daily', glyph: '◧' },
-  { id: 'longterm', label: 'Long-term', glyph: '◆' },
+const NAV: { id: NavSection; label: string; icon: IconName }[] = [
+  { id: 'daily', label: 'Daily', icon: 'today' },
+  { id: 'inbox', label: 'Inbox', icon: 'inbox' },
+  { id: 'longterm', label: 'Long-term', icon: 'target' },
+  { id: 'history', label: 'History', icon: 'history' },
 ];
 
-export const Shell = () => {
-  const { setViewMode } = useApp();
+export function Shell() {
+  const { setViewMode, openCapture, captureOpen, requestedTaskId, clearRequestedTask, state, inboxTasks } = useApp();
   const [section, setSection] = useState<NavSection>('daily');
   const [railOpen, setRailOpen] = useState(true);
   const [adding, setAdding] = useState<null | 'task' | 'goal'>(null);
+  const scrollRef = useRef<HTMLElement>(null);
+  const requestedTask = state.dailyTasks.find((task) => task.id === requestedTaskId);
 
-  // Ctrl+N opens the add sheet; Escape returns to the widget.
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n') {
-        e.preventDefault();
-        setAdding(section === 'longterm' ? 'goal' : 'task');
-        return;
+    const onKey = (event: KeyboardEvent) => {
+      if (captureOpen) return;
+      if (!windowService.isTauri() && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'n') {
+        event.preventDefault();
+        openCapture();
       }
-      if (e.key === 'Escape' && !adding) {
+      if (event.key === 'Escape' && !event.defaultPrevented && !adding && !requestedTask && !document.querySelector('[aria-modal="true"]')) {
         setViewMode('widget');
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [section, adding, setViewMode]);
+  }, [adding, captureOpen, requestedTask, setViewMode, openCapture]);
 
-  // Tray menu items.
   useEffect(() => {
-    let dispose: Array<() => void> = [];
-    void (async () => {
-      dispose = [
-        await windowService.listen('tray://add-task', () => setAdding('task')),
-        await windowService.listen('tray://settings', () => setSection('settings')),
-      ];
-    })();
-    return () => dispose.forEach((fn) => fn());
-  }, []);
+    if (!requestedTaskId) return;
+    setAdding(null);
+  }, [requestedTaskId]);
+
+  function navigate(next: NavSection) {
+    setSection(next);
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  }
+
+  function navButton(item: { id: NavSection; label: string; icon: IconName }) {
+    return (
+      <button type="button" className="rail__item" data-active={section === item.id || undefined}
+        onClick={() => navigate(item.id)} title={item.label} aria-label={item.label}
+        aria-current={section === item.id ? 'page' : undefined}>
+        <Icon name={item.icon} size={18} />
+        <span className="rail__label">{item.label}</span>
+        {item.id === 'inbox' && inboxTasks.length > 0 && <span className="rail__count">{inboxTasks.length}</span>}
+      </button>
+    );
+  }
 
   return (
     <div className="shell" data-rail={railOpen ? 'open' : 'closed'}>
-      <nav className="rail" aria-label="Sections">
+      <nav className="rail" aria-label="Workspace">
         <div className="rail__top">
-          <button
-            type="button"
-            className="iconbtn"
-            onClick={() => setRailOpen((v) => !v)}
-            aria-label={railOpen ? 'Collapse sidebar' : 'Expand sidebar'}
-            aria-expanded={railOpen}
-          >
-            ☰
+          <span className="rail__identity"><Icon name="focus" size={19} /> <span className="rail__brand">MyFocus</span></span>
+          <button type="button" className="iconbtn rail__toggle" onClick={() => setRailOpen((value) => !value)}
+            title={railOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+            aria-label={railOpen ? 'Collapse sidebar' : 'Expand sidebar'} aria-expanded={railOpen}>
+            <Icon name="rail" size={17} />
           </button>
-          {railOpen && <span className="rail__brand">My Focus</span>}
         </div>
-
-        <ul className="rail__list">
-          {NAV.map((item) => (
-            <li key={item.id}>
-              <button
-                type="button"
-                className="rail__item"
-                data-active={section === item.id || undefined}
-                onClick={() => setSection(item.id)}
-                title={item.label}
-                aria-current={section === item.id ? 'page' : undefined}
-              >
-                <span className="rail__glyph" aria-hidden="true">
-                  {item.glyph}
-                </span>
-                {railOpen && <span className="rail__label">{item.label}</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
-
+        <button type="button" className="rail__item rail__capture" onClick={openCapture} title="Quick capture" aria-label="Quick capture">
+          <Icon name="plus" size={18} /><span className="rail__label">Quick capture</span>
+        </button>
+        <ul className="rail__list">{NAV.map((item) => <li key={item.id}>{navButton(item)}</li>)}</ul>
         <div className="rail__bottom">
-          <button
-            type="button"
-            className="rail__item"
-            onClick={() => setAdding(section === 'longterm' ? 'goal' : 'task')}
-            title="Add (Ctrl+N)"
-          >
-            <span className="rail__glyph" aria-hidden="true">
-              +
-            </span>
-            {railOpen && <span className="rail__label">Add</span>}
+          <button type="button" className="rail__item" onClick={() => setViewMode('widget')} title="Open widget" aria-label="Open widget">
+            <Icon name="widget" size={18} /><span className="rail__label">Widget</span>
           </button>
-
-          <button
-            type="button"
-            className="rail__item"
-            data-active={section === 'settings' || undefined}
-            onClick={() => setSection('settings')}
-            title="Settings"
-          >
-            <span className="rail__glyph" aria-hidden="true">
-              ⚙
-            </span>
-            {railOpen && <span className="rail__label">Settings</span>}
-          </button>
-
-          <button
-            type="button"
-            className="rail__item"
-            onClick={() => setViewMode('widget')}
-            title="Back to widget (Esc)"
-          >
-            <span className="rail__glyph" aria-hidden="true">
-              ↙
-            </span>
-            {railOpen && <span className="rail__label">Widget</span>}
-          </button>
+          {navButton({ id: 'settings', label: 'Settings', icon: 'settings' })}
+          <div className="rail__local" title="Data stays on this device"><Icon name="shield" size={14} /><span>Local workspace</span></div>
         </div>
       </nav>
 
-      <main className="main">
-        {section === 'daily' && <DailyPage onAdd={() => setAdding('task')} />}
-        {section === 'longterm' && <LongTermPage onAdd={() => setAdding('goal')} />}
-        {section === 'settings' && <SettingsPage />}
+      <main className="main" ref={scrollRef}>
+        <div className="view-enter" key={section}>
+          {section === 'daily' && <DailyPage onAdd={() => setAdding('task')} navigate={navigate} />}
+          {section === 'inbox' && <InboxPage onAdd={() => setAdding('task')} />}
+          {section === 'longterm' && <LongTermPage onAdd={() => setAdding('goal')} />}
+          {section === 'history' && <HistoryPage />}
+          {section === 'settings' && <SettingsPage />}
+        </div>
       </main>
-
-      {adding && <AddItemModal initialKind={adding} onClose={() => setAdding(null)} />}
+      {adding && <AddItemModal initialKind={adding} bucket={section === 'inbox' ? 'inbox' : undefined} onClose={() => setAdding(null)} />}
+      {requestedTask && <TaskEditor key={requestedTask.id} task={requestedTask} onClose={clearRequestedTask} />}
     </div>
   );
-};
+}

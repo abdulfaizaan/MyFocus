@@ -1,7 +1,9 @@
 import {
   AppSettings,
   AppState,
+  ChecklistTemplate,
   DailyTask,
+  DEFAULT_SHORTCUTS,
   LongTermGoal,
   Milestone,
   Priority,
@@ -11,15 +13,23 @@ import {
 } from '../models/types';
 
 const STORAGE_KEY = 'my-focus:state';
+const SNAPSHOT_KEY = 'my-focus:previous-restore';
+const RECOVERY_KEY = `${STORAGE_KEY}:corrupt`;
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'system',
   alwaysOnTop: true,
   widgetOpacity: 1,
+  widgetDefault: 'compact',
+  autoDeepFocus: true,
+  reduceMotion: false,
   startWithWindows: false,
   notificationsEnabled: true,
+  finalHourReminders: true,
+  overdueReminders: true,
   notificationSound: true,
   deadlineWarningHours: 6,
+  shortcuts: DEFAULT_SHORTCUTS,
 };
 
 export function emptyState(): AppState {
@@ -27,6 +37,7 @@ export function emptyState(): AppState {
     dailyTasks: [],
     longTermGoals: [],
     settings: { ...DEFAULT_SETTINGS },
+    templates: [],
     notifiedKeys: [],
     schemaVersion: SCHEMA_VERSION,
   };
@@ -48,6 +59,11 @@ const str = (v: unknown): string | undefined =>
 const num = (v: unknown): number | undefined =>
   typeof v === 'number' && Number.isFinite(v) ? v : undefined;
 
+const timestamp = (value: unknown): number | undefined => {
+  const number = num(value);
+  return number !== undefined && Math.abs(number) <= 8.64e15 ? number : undefined;
+};
+
 const priority = (v: unknown): Priority =>
   PRIORITIES.includes(v as Priority) ? (v as Priority) : 'normal';
 
@@ -63,10 +79,10 @@ function parseSubtask(raw: unknown): Subtask | null {
   return {
     id: id(r.id),
     title,
-    deadline: num(r.deadline),
+    deadline: timestamp(r.deadline),
     priority: priority(r.priority),
     status: status(r.status),
-    completedAt: num(r.completedAt),
+    completedAt: timestamp(r.completedAt),
   };
 }
 
@@ -85,13 +101,27 @@ function parseTask(raw: unknown): DailyTask | null {
     title,
     description: str(r.description),
     parentLongTermGoalId: str(r.parentLongTermGoalId),
-    createdAt: num(r.createdAt) ?? Date.now(),
-    deadline: num(r.deadline),
+    createdAt: timestamp(r.createdAt) ?? Date.now(),
+    deadline: timestamp(r.deadline),
     priority: priority(r.priority),
     status: status(r.status),
-    completedAt: num(r.completedAt),
+    completedAt: timestamp(r.completedAt),
     subtasks,
+    bucket: r.bucket === 'inbox' || r.bucket === 'later' ? r.bucket : undefined,
+    archivedAt: r.status === 'completed' ? timestamp(r.archivedAt) : undefined,
+    snoozedUntil: timestamp(r.snoozedUntil),
+    remindAfter: timestamp(r.remindAfter),
+    repeat: r.repeat === 'daily' || r.repeat === 'weekdays' || r.repeat === 'weekly' ? r.repeat : undefined,
+    previousOccurrenceId: str(r.previousOccurrenceId),
   };
+}
+
+function parseTemplate(raw: unknown): ChecklistTemplate | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const title = str(r.title);
+  const subtasks = Array.isArray(r.subtasks) ? r.subtasks.map(str).filter((name): name is string => !!name) : [];
+  return title && subtasks.length ? { id: id(r.id), title, subtasks } : null;
 }
 
 function parseMilestone(raw: unknown): Milestone | null {
@@ -103,7 +133,7 @@ function parseMilestone(raw: unknown): Milestone | null {
     id: id(r.id),
     title,
     status: status(r.status),
-    completedAt: num(r.completedAt),
+    completedAt: timestamp(r.completedAt),
   };
 }
 
@@ -121,8 +151,8 @@ function parseGoal(raw: unknown): LongTermGoal | null {
     id: id(r.id),
     title,
     description: str(r.description),
-    createdAt: num(r.createdAt) ?? Date.now(),
-    targetDate: num(r.targetDate),
+    createdAt: timestamp(r.createdAt) ?? Date.now(),
+    targetDate: timestamp(r.targetDate),
     status: r.status === 'completed' || r.status === 'archived' ? r.status : 'active',
     milestones,
   };
@@ -134,16 +164,27 @@ function parseSettings(raw: unknown): AppSettings {
   const theme = r.theme;
   const opacity = num(r.widgetOpacity);
   const warn = num(r.deadlineWarningHours);
+  const shortcuts = r.shortcuts && typeof r.shortcuts === 'object'
+    ? (r.shortcuts as Record<string, unknown>) : {};
 
   return {
     theme: theme === 'light' || theme === 'dark' ? theme : 'system',
     alwaysOnTop: typeof r.alwaysOnTop === 'boolean' ? r.alwaysOnTop : true,
     widgetOpacity: opacity !== undefined ? Math.min(1, Math.max(0.5, opacity)) : 1,
+    widgetDefault: r.widgetDefault === 'expanded' ? 'expanded' : 'compact',
+    autoDeepFocus: r.autoDeepFocus !== false,
+    reduceMotion: r.reduceMotion === true,
     startWithWindows: r.startWithWindows === true,
     notificationsEnabled:
       typeof r.notificationsEnabled === 'boolean' ? r.notificationsEnabled : true,
+    finalHourReminders: r.finalHourReminders !== false,
+    overdueReminders: r.overdueReminders !== false,
     notificationSound: typeof r.notificationSound === 'boolean' ? r.notificationSound : true,
     deadlineWarningHours: warn !== undefined ? Math.min(48, Math.max(1, Math.round(warn))) : 6,
+    shortcuts: {
+      toggle: str(shortcuts.toggle)?.slice(0, 50) ?? DEFAULT_SHORTCUTS.toggle,
+      capture: str(shortcuts.capture)?.slice(0, 50) ?? DEFAULT_SHORTCUTS.capture,
+    },
   };
 }
 
@@ -153,7 +194,8 @@ function parseSettings(raw: unknown): AppSettings {
  * so their tasks are lifted to daily tasks and their child tasks become subtasks.
  */
 function migrateFromV1(r: Record<string, unknown>): Partial<AppState> {
-  const legacyTasks = Array.isArray(r.tasks) ? (r.tasks as Record<string, unknown>[]) : [];
+  const legacyTasks = Array.isArray(r.tasks)
+    ? r.tasks.filter((task): task is Record<string, unknown> => !!task && typeof task === 'object') : [];
   if (legacyTasks.length === 0) return {};
 
   const byId = new Map(legacyTasks.map((t) => [String(t.id), t]));
@@ -208,12 +250,38 @@ function parseState(raw: unknown): AppState {
 
   const taskIds = new Set(dailyTasks.map((t) => t.id));
   const focusTaskId = str(r.focusTaskId);
+  const manualFocusTaskId = str(r.manualFocusTaskId);
+  const plan = r.todayPlan as Partial<AppState['todayPlan']> | undefined;
+  const session = r.focusSession as Partial<AppState['focusSession']> | undefined;
+  const endsAt = timestamp(session?.endsAt);
+  const todayPlan = plan && typeof plan.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(plan.day)
+    && Array.isArray(plan.taskIds)
+    ? { day: plan.day, taskIds: [...new Set(plan.taskIds.filter((id) => taskIds.has(id)))].slice(0, 3) }
+    : undefined;
+  const focusSession = session && typeof session.taskId === 'string' && taskIds.has(session.taskId)
+    && (session.phase === 'focus' || session.phase === 'break')
+    && endsAt !== undefined
+    && typeof session.minutes === 'number' && session.minutes >= 1 && session.minutes <= 180
+    ? {
+      taskId: session.taskId, phase: session.phase, endsAt, minutes: session.minutes,
+      workMinutes: typeof session.workMinutes === 'number' && session.workMinutes >= 1 && session.workMinutes <= 180
+        ? session.workMinutes : undefined,
+      pausedRemainingMs: typeof session.pausedRemainingMs === 'number'
+        && session.pausedRemainingMs > 0 && session.pausedRemainingMs <= session.minutes * 60_000
+        ? session.pausedRemainingMs : undefined,
+    }
+    : undefined;
 
   return {
     dailyTasks,
     longTermGoals,
     settings: parseSettings(r.settings),
     focusTaskId: focusTaskId && taskIds.has(focusTaskId) ? focusTaskId : undefined,
+    manualFocusTaskId: manualFocusTaskId && taskIds.has(manualFocusTaskId) ? manualFocusTaskId : undefined,
+    todayPlan,
+    focusSession,
+    templates: Array.isArray(r.templates)
+      ? r.templates.map(parseTemplate).filter((entry): entry is ChecklistTemplate => entry !== null) : [],
     notifiedKeys: Array.isArray(r.notifiedKeys)
       ? r.notifiedKeys.filter((k): k is string => typeof k === 'string')
       : [],
@@ -237,7 +305,7 @@ export const persistenceService = {
       console.error('Could not read saved data, starting fresh.', err);
       try {
         const bad = localStorage.getItem(STORAGE_KEY);
-        if (bad) localStorage.setItem(`${STORAGE_KEY}:corrupt`, bad);
+        if (bad) localStorage.setItem(RECOVERY_KEY, bad);
       } catch {
         /* ignore */
       }
@@ -245,21 +313,54 @@ export const persistenceService = {
     }
   },
 
-  save(state: AppState): void {
+  save(state: AppState): boolean {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      return true;
     } catch (err) {
       console.error('Could not save data.', err);
+      return false;
     }
+  },
+
+  hasRestoreSnapshot(): boolean {
+    try {
+      return localStorage.getItem(SNAPSHOT_KEY) !== null;
+    } catch {
+      return false;
+    }
+  },
+
+  recoveryCopy(): string | null {
+    try {
+      return localStorage.getItem(RECOVERY_KEY);
+    } catch {
+      return null;
+    }
+  },
+
+  replaceWithSnapshot(current: AppState, next: AppState): void {
+    const previous = localStorage.getItem(SNAPSHOT_KEY);
+    localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(current));
+    if (this.save(next)) return;
+    if (previous) localStorage.setItem(SNAPSHOT_KEY, previous);
+    else localStorage.removeItem(SNAPSHOT_KEY);
+    throw new Error('Could not save the restored data. Your current work is still open.');
+  },
+
+  undoReplace(current: AppState): AppState {
+    const saved = localStorage.getItem(SNAPSHOT_KEY);
+    if (!saved) throw new Error('There is no previous restore to undo.');
+    const next = parseState(JSON.parse(saved));
+    this.replaceWithSnapshot(current, next);
+    return next;
   },
 
   /** Settings > Data > Export. */
   export(state: AppState): string {
     return JSON.stringify(
       {
-        dailyTasks: state.dailyTasks,
-        longTermGoals: state.longTermGoals,
-        settings: state.settings,
+        ...state,
         schemaVersion: SCHEMA_VERSION,
         exportedAt: new Date().toISOString(),
       },
@@ -271,11 +372,15 @@ export const persistenceService = {
   /** Settings > Data > Import. Throws on unusable input so the UI can report it. */
   import(json: string): AppState {
     const parsed = JSON.parse(json);
-    if (!parsed || typeof parsed !== 'object') {
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       throw new Error('File does not contain My Focus data.');
     }
+    if (parsed.schemaVersion > SCHEMA_VERSION) throw new Error('This backup requires a newer version of My Focus.');
     const state = parseState(parsed);
-    if (state.dailyTasks.length === 0 && state.longTermGoals.length === 0) {
+    const isBackup = typeof parsed.schemaVersion === 'number'
+      && Array.isArray(parsed.dailyTasks) && Array.isArray(parsed.longTermGoals)
+      && !!parsed.settings && typeof parsed.settings === 'object';
+    if (!isBackup && state.dailyTasks.length === 0 && state.longTermGoals.length === 0) {
       throw new Error('No tasks or goals found in that file.');
     }
     return state;

@@ -1,61 +1,38 @@
-import { AppSettings, DailyTask, UrgencyLevel } from '../models/types';
+import { AppSettings, DailyTask } from '../models/types';
 import { urgencyService } from './urgencyService';
+import { isTauri } from './windowService';
 
-/**
- * Deadline notifications.
- *
- * Rules, deliberately conservative so the app never becomes noisy:
- *   - At most one notification per task per urgency level, ever.
- *   - Only three levels notify: critical, imminent, overdue.
- *   - The "critical" notification is gated on the user's warning-lead setting.
- *   - Completing a task stops all further notifications for it.
- *   - Nothing repeats, nothing loops, no sound unless enabled.
- */
+const HOUR_MS = 3_600_000;
 
-const NOTIFIABLE: UrgencyLevel[] = ['critical', 'imminent', 'overdue'];
+export type ReminderAction = {
+  taskId: string;
+  deadline: number;
+  action: 'open' | 'snooze';
+};
+
+type ReminderStatus = 'available' | 'blocked' | 'unknown';
 
 export type NotificationIntent = {
   key: string;
+  settles: string[];
+  taskId: string;
+  deadline: number;
   title: string;
   body: string;
 };
 
-const isTauri = () =>
-  typeof window !== 'undefined' && ('__TAURI_IPC__' in window || '__TAURI__' in window);
+function reminderKey(task: DailyTask, stage: string): string {
+  return JSON.stringify([task.id, task.deadline, task.remindAfter ?? 0, stage]);
+}
 
-async function deliver(intent: NotificationIntent, sound: boolean): Promise<void> {
-  if (isTauri()) {
-    try {
-      const { isPermissionGranted, requestPermission, sendNotification } = await import(
-        '@tauri-apps/api/notification'
-      );
-      let granted = await isPermissionGranted();
-      if (!granted) granted = (await requestPermission()) === 'granted';
-      if (!granted) return;
-      sendNotification({ title: intent.title, body: intent.body, sound: sound ? 'default' : undefined });
-      return;
-    } catch (err) {
-      console.error('notification failed', err);
-      return;
-    }
-  }
-
-  // Browser fallback, used while developing without the native shell.
-  if (typeof Notification === 'undefined') return;
-  try {
-    if (Notification.permission === 'default') await Notification.requestPermission();
-    if (Notification.permission !== 'granted') return;
-    new Notification(intent.title, { body: intent.body });
-  } catch {
-    /* ignore */
-  }
+function reminderStage(task: DailyTask, now: number, settings: AppSettings): string | undefined {
+  const remaining = (task.deadline ?? now) - now;
+  if (remaining <= 0) return settings.overdueReminders ? 'overdue' : undefined;
+  if (remaining <= HOUR_MS && settings.finalHourReminders) return 'final';
+  return remaining <= settings.deadlineWarningHours * HOUR_MS ? 'warning' : undefined;
 }
 
 export const notificationService = {
-  /**
-   * Pure function: given the current tasks and what has already been sent,
-   * decide what should fire now. Testable without touching the OS.
-   */
   pending(
     tasks: DailyTask[],
     alreadySent: string[],
@@ -63,49 +40,65 @@ export const notificationService = {
     now: number = Date.now()
   ): NotificationIntent[] {
     if (!settings.notificationsEnabled) return [];
-
     const sent = new Set(alreadySent);
     const intents: NotificationIntent[] = [];
 
     for (const task of tasks) {
-      if (task.status === 'completed' || !task.deadline) continue;
-
-      const level = urgencyService.calculateUrgency(task, now);
-      if (!NOTIFIABLE.includes(level)) continue;
-
-      // Respect the configured lead time for the first (critical) warning.
-      if (level === 'critical') {
-        const hoursLeft = (task.deadline - now) / 3_600_000;
-        if (hoursLeft > settings.deadlineWarningHours) continue;
-      }
-
-      const key = `${task.id}:${level}`;
-      if (sent.has(key)) continue;
-
+      if (task.status !== 'pending' || task.deadline === undefined) continue;
+      if (Math.max(task.snoozedUntil ?? 0, task.remindAfter ?? 0) > now) continue;
+      const stage = reminderStage(task, now, settings);
+      const stageKey = stage && reminderKey(task, stage);
+      const snoozeKey = task.remindAfter ? reminderKey(task, 'snoozed') : undefined;
+      const isSnoozedReminder = snoozeKey && !sent.has(snoozeKey);
+      const key = isSnoozedReminder ? snoozeKey : stageKey;
+      // After sleep, deliver the current stage once. Earlier stages never replay.
+      if (!key || sent.has(key)) continue;
       intents.push({
         key,
-        title:
-          level === 'overdue'
-            ? 'Task overdue'
-            : level === 'imminent'
-              ? 'Due within the hour'
-              : 'Deadline approaching',
-        body: `${task.title} — ${urgencyService.formatDeadlineSentence(task.deadline, now)}`,
+        settles: isSnoozedReminder && stageKey ? [key, stageKey] : [key],
+        taskId: task.id,
+        deadline: task.deadline,
+        title: stage === 'overdue' ? 'Task overdue' : stage === 'final' ? 'Due within the hour' : 'Deadline reminder',
+        body: task.title + ' · ' + urgencyService.formatDeadlineSentence(task.deadline, now),
       });
     }
-
     return intents;
   },
 
-  async send(intents: NotificationIntent[], sound: boolean): Promise<void> {
-    for (const intent of intents) {
-      await deliver(intent, sound);
+  async status(): Promise<ReminderStatus> {
+    if (isTauri()) {
+      const { invoke } = await import('@tauri-apps/api/tauri');
+      return invoke<ReminderStatus>('reminder_status');
+    }
+    return typeof Notification !== 'undefined' && Notification.permission === 'granted' ? 'available' : 'blocked';
+  },
+
+  async requestBrowserPermission(): Promise<void> {
+    if (!isTauri() && typeof Notification !== 'undefined' && Notification.permission === 'default') {
+      await Notification.requestPermission();
     }
   },
 
-  /** Forget keys for tasks that no longer exist, so the list cannot grow forever. */
+  async deliver(intent: NotificationIntent, sound: boolean, test = false): Promise<void> {
+    if (isTauri()) {
+      const { invoke } = await import('@tauri-apps/api/tauri');
+      await invoke('show_reminder', {
+        taskId: test ? null : intent.taskId,
+        deadline: intent.deadline,
+        title: intent.title,
+        body: intent.body,
+        sound,
+      });
+      return;
+    }
+    if ((await this.status()) !== 'available') throw new Error('Notifications are blocked or unavailable.');
+    new Notification(intent.title, { body: intent.body, silent: !sound });
+  },
+
   prune(keys: string[], tasks: DailyTask[]): string[] {
-    const live = new Set(tasks.filter((t) => t.status === 'pending').map((t) => t.id));
-    return keys.filter((k) => live.has(k.split(':')[0]));
+    const currentKeys = new Set(
+      tasks.flatMap((task) => ['warning', 'final', 'overdue', 'snoozed'].map((stage) => reminderKey(task, stage)))
+    );
+    return keys.filter((key) => currentKeys.has(key));
   },
 };

@@ -1,12 +1,14 @@
-import { ReactNode, useEffect, useRef } from 'react';
+import { ReactNode, RefObject, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Priority, UrgencyLevel } from '../models/types';
 import { PRIORITY_LABELS } from '../models/types';
 
 /** Progress meter. Width is the only thing that changes; no animation on mount. */
-export const Meter = ({ value, large }: { value: number; large?: boolean }) => (
+export const Meter = ({ value, large, label = 'Progress' }: { value: number; large?: boolean; label?: string }) => (
   <div
     className={large ? 'meter meter--lg' : 'meter'}
     role="progressbar"
+    aria-label={label}
     aria-valuenow={value}
     aria-valuemin={0}
     aria-valuemax={100}
@@ -56,6 +58,39 @@ export const PriorityTag = ({ priority }: { priority: Priority }) =>
     </span>
   );
 
+export function useDialogFocus(ref: RefObject<HTMLElement>) {
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const first = dialog.querySelector<HTMLElement>('input:not([type="hidden"]), textarea, select')
+      ?? dialog.querySelector<HTMLElement>('button:not(:disabled)');
+    first?.focus();
+    const handleTab = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab' || !dialog.contains(document.activeElement)) return;
+      const items = Array.from(dialog.querySelectorAll<HTMLElement>(
+        'button:not(:disabled), input:not(:disabled):not([type="hidden"]), textarea:not(:disabled), select:not(:disabled), summary, a[href]'
+      )).filter((element) => element.getClientRects().length > 0);
+      const firstItem = items[0];
+      const lastItem = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === firstItem && lastItem) {
+        event.preventDefault();
+        lastItem.focus();
+      } else if (!event.shiftKey && document.activeElement === lastItem && firstItem) {
+        event.preventDefault();
+        firstItem.focus();
+      }
+    };
+    dialog.addEventListener('keydown', handleTab);
+    return () => {
+      dialog.removeEventListener('keydown', handleTab);
+      if (previous && !dialog.contains(previous)) requestAnimationFrame(() => {
+        if (previous.isConnected && document.activeElement === document.body) previous.focus();
+      });
+    };
+  }, [ref]);
+}
+
 /** Centred modal. Closes on Escape and on backdrop click. */
 export const Modal = ({
   title,
@@ -69,6 +104,7 @@ export const Modal = ({
   wide?: boolean;
 }) => {
   const ref = useRef<HTMLDivElement>(null);
+  useDialogFocus(ref);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -81,11 +117,7 @@ export const Modal = ({
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  useEffect(() => {
-    ref.current?.querySelector<HTMLElement>('input, textarea, select, button')?.focus();
-  }, []);
-
-  return (
+  return createPortal(
     <div className="scrim" onMouseDown={onClose}>
       <div
         className={wide ? 'sheet sheet--wide' : 'sheet'}
@@ -103,7 +135,8 @@ export const Modal = ({
         </header>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
 

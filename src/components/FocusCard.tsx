@@ -3,7 +3,9 @@ import { useApp } from '../context/AppContext';
 import { DailyTask } from '../models/types';
 import { urgencyService } from '../services/urgencyService';
 import { progressService } from '../services/progressService';
-import { focusService } from '../services/focusService';
+import { FocusSessionPanel, NextStep } from './FocusSessionPanel';
+import { Icon } from './Icon';
+import { TaskWorkflowActions } from './TaskWorkflowActions';
 import {
   Check,
   ConfirmRow,
@@ -20,7 +22,7 @@ import { TaskEditor } from './TaskEditor';
  * It also states *why* it was chosen, so the ranking is never a black box.
  */
 export const FocusCard = ({ task }: { task: DailyTask }) => {
-  const { now, toggleTask, toggleSubtask, addSubtask, rescheduleTask, deleteTask } = useApp();
+  const { now, state, focusReason, toggleTask, toggleSubtask, addSubtask, rescheduleTask, deleteTask } = useApp();
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [newSubtask, setNewSubtask] = useState('');
@@ -28,15 +30,18 @@ export const FocusCard = ({ task }: { task: DailyTask }) => {
   const urgency = urgencyService.effectiveUrgency(task, now);
   const { completed, total } = progressService.subtaskCount(task);
   const progress = progressService.taskProgress(task);
+  const goal = state.longTermGoals.find((item) => item.id === task.parentLongTermGoalId);
+  const selection = state.focusSession?.taskId === task.id && state.focusSession.phase === 'focus'
+    ? 'Session focus' : state.manualFocusTaskId === task.id ? 'Pinned focus' : 'Recommended focus';
 
   return (
     <article className="focus" data-urgency={urgency}>
       <header className="focus__head">
         <span className="focus__eyebrow">
           <span className="urgency-dot" aria-hidden="true" />
-          Focus now
+          {selection}
         </span>
-        <span className="focus__reason">{focusService.explain(task, now)}</span>
+        <span className="focus__reason">{focusReason}</span>
       </header>
 
       <h2 className="focus__title">{task.title}</h2>
@@ -53,6 +58,7 @@ export const FocusCard = ({ task }: { task: DailyTask }) => {
           </span>
         )}
         <PriorityTag priority={task.priority} />
+        {goal && <span className="ui-meta"><Icon name="target" size={14} /> {goal.title}</span>}
       </div>
 
       {task.description && <p className="focus__notes">{task.description}</p>}
@@ -65,6 +71,13 @@ export const FocusCard = ({ task }: { task: DailyTask }) => {
           </span>
         </div>
       )}
+      <NextStep task={task} />
+      <div className="focus-primary">
+        <FocusSessionPanel />
+        <button type="button" className="btn btn--ghost" onClick={() => toggleTask(task.id)}><Icon name="check" /> Complete task</button>
+      </div>
+      <details className="focus-disclosure">
+        <summary>Task details and actions</summary>
 
       {total > 0 && (
         <ul className="sublist sublist--focus">
@@ -122,6 +135,8 @@ export const FocusCard = ({ task }: { task: DailyTask }) => {
         </div>
       )}
 
+      <TaskWorkflowActions task={task} />
+
       {confirming ? (
         <ConfirmRow
           message="Delete this task and its subtasks?"
@@ -131,9 +146,6 @@ export const FocusCard = ({ task }: { task: DailyTask }) => {
         />
       ) : (
         <footer className="focus__foot">
-          <button type="button" className="btn btn--primary" onClick={() => toggleTask(task.id)}>
-            Complete
-          </button>
           <button type="button" className="btn btn--ghost" onClick={() => setEditing(true)}>
             Edit
           </button>
@@ -146,6 +158,7 @@ export const FocusCard = ({ task }: { task: DailyTask }) => {
           </button>
         </footer>
       )}
+      </details>
 
       {editing && <TaskEditor task={task} onClose={() => setEditing(false)} />}
     </article>
