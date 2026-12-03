@@ -28,6 +28,21 @@ Keep a small floating companion on your desktop, capture tasks without interrupt
 
 No accounts. No cloud dependency. No application telemetry. Your work stays on your computer.
 
+## What is new in v0.3.0?
+
+| Update | What it does for you |
+| --- | --- |
+| **MyFocus Alive** | The launcher changes its symbol, expression, and color to show deadlines, focus sessions, breaks, and completed work. |
+| **Deadline and session rings** | A thin ring shows time left before a deadline. It switches to your session or break countdown while that timer is active. |
+| **Icon personalization studio** | Choose an appearance, adjust colors and motion, and preview all supported states with a simulated deadline. |
+| **Launcher hover preview** | See the task in focus, the nearest actionable deadline, task progress, and any active countdown while another app stays in focus. |
+| **Completion feedback** | Finishing a subtask briefly shows a checkmark and updates the next step. Completing a task or today's plan produces a short success state. |
+| **Consistent desktop indicators** | The launcher, widget, full app, and adaptive Windows tray use the same state. Windows can also show a taskbar overlay where supported. |
+| **Transparent launcher fix** | The space outside the rounded icon is transparent over other windows and the desktop. WebView2 starts with a transparent background to reduce white flashes. |
+| **Additional verification** | The feature adds tests for urgency, rings, completion, preferences, preview isolation, and native tooltip behavior. |
+
+The existing task planner, Quick Capture, goals, recurring tasks, templates, reminders, and backup tools are included in this release too.
+
 ## Meet MyFocus Alive
 
 **Your desktop icon is more than a launcher. It communicates the state of your work.**
@@ -45,7 +60,37 @@ MyFocus Alive uses a shared adaptive icon resolver across the floating launcher,
 
 Under **Settings → Appearance → Adaptive Icon**, choose from three icon appearances, configure rings and motion, access hover details, and preview simulated icon states without changing actual tasks or deadlines.
 
-The goal is quiet awareness, not another stream of distracting alerts.
+### Choose how your icon looks
+
+Open **Settings → Appearance → Adaptive Icon**.
+
+| Appearance | How it works |
+| --- | --- |
+| **Professional** | A geometric focus symbol changes its status marks and colors. |
+| **Companion** | An original MyFocus companion changes its expression with the same work and timer states. |
+| **Static** | Keeps the standard MyFocus symbol. |
+
+You can enable or disable adaptive icons, colors, deadline rings, focus and break rings, animations, the adaptive tray icon, and the launcher hover preview. Choose **Restore default preferences** to reset these icon settings.
+
+### Understand the ring and hover preview
+
+Choose a deadline warning window of **1, 6, 24, or 72 hours**, or **Automatic**. A fixed window starts showing its ring when the nearest actionable deadline enters that period. The ring decreases toward the due time. Automatic adjusts the scale across urgency levels and keeps the change continuous as the deadline approaches.
+
+MyFocus also considers deadlines outside Today and deadlines on unfinished subtasks. Completed, archived, and snoozed tasks are excluded from the actionable deadline check. Rescheduling a task changes the ring to match its new deadline. This indicator leaves your selected focus task in place.
+
+During a focus session or break, the ring follows that timer. An imminent or overdue task can still appear as a small urgency badge. Pausing preserves the remaining time. Switching views uses the same session and countdown.
+
+Hover over the launcher to see the current focus task, nearest actionable deadline, remaining time, urgency, task progress, and active session countdown. If another task has the nearest deadline, the preview identifies it separately. The Windows tooltip appears without taking focus from the app you are using.
+
+### Preview states and control motion
+
+The studio can preview **Normal, Approaching, High urgency, Critical, Imminent, Overdue, Active focus, Active break, Subtask completed, Task completed, Daily plan completed, Snoozed, and No tasks**. Move the simulated deadline slider to watch the expression, color, and ring change. Previewing these examples leaves real tasks and reminders untouched.
+
+Turn on **Breathe during breaks** for a slow, gentle movement while a break runs. It stops when the break pauses or finishes. Both the app's Reduce motion setting and the Windows reduced-motion preference disable icon motion.
+
+### Rounded launcher with transparent surroundings
+
+The v0.3.0 launcher is frameless and has transparent space outside its rounded silhouette. The fix covers the HTML canvas, its surrounding containers, and WebView2's initial background. The full application's background still follows your selected theme. Clicking, dragging, and expanding the launcher use the existing widget controls.
 
 ## Four ways to focus
 
@@ -60,13 +105,13 @@ Compact is 268 logical pixels wide; Expanded and Deep Focus are 324 pixels wide.
 
 ## Download
 
-MyFocus v0.2.0 targets **64-bit Windows 10 and Windows 11** with Microsoft Edge WebView2 Runtime.
+MyFocus v0.3.0 targets **64-bit Windows 10 and Windows 11** with Microsoft Edge WebView2 Runtime.
 
 | Package | Download |
 | --- | --- |
-| Windows setup (.exe) — recommended | [Download EXE](https://github.com/gaurav160911/MyFocus/releases/download/v0.3.0/MyFocus_0.3.0_x64-setup.exe) |
-| Windows Installer (.msi) | [Download MSI](https://github.com/gaurav160911/MyFocus/releases/download/v0.3.0/MyFocus_0.3.0_x64_en-US.msi) |
-| Release information | [v0.2.0 release notes](https://github.com/gaurav160911/MyFocus/releases/latest) |
+| Windows setup (.exe) — recommended | [Download EXE](https://github.com/gaurav160911/MyFocus/releases/download/v0.3.0/My.Focus_0.3.0_x64-setup.exe) |
+| Windows Installer (.msi) | [Download MSI](https://github.com/gaurav160911/MyFocus/releases/download/v0.3.0/My.Focus_0.3.0_x64_en-US.msi) |
+| Release information | [v0.3.0 release notes](https://github.com/gaurav160911/MyFocus/releases/tag/v0.3.0) |
 
 1. Download one installer and follow its instructions.
 2. Launch MyFocus.
@@ -74,7 +119,7 @@ MyFocus v0.2.0 targets **64-bit Windows 10 and Windows 11** with Microsoft Edge 
 
 The published installers are unsigned; Windows may show an unknown-publisher warning. Export your data from Settings before upgrading. Clean-install and in-place upgrade verification on both Windows versions remains a follow-up item.
 
-> This README describes the documented repository state. The published v0.2.0 installers may not include subsequent repository changes, including MyFocus Alive updates. Consult the release notes for the packaged feature set.
+> The current release is **v0.3.0**. It includes MyFocus Alive, its personalization studio, and the transparent floating launcher fix. The application continues to use data schema 3 for existing tasks, goals, and settings.
 
 ## Features
 
@@ -112,7 +157,7 @@ The published installers are unsigned; Windows may show an unknown-publisher war
 
 ## Screenshots
 
-The screenshots are the redesigned production interface documented in the project report, captured in an isolated Windows test profile.
+The PNG previews show the redesigned task workspace, Quick Capture, and Deep Focus. They were captured before the Alive release. The linked Windows captures cover additional screens. The v0.3.0 additions are described above.
 
 ### Graphite & Sage workspace
 
@@ -246,7 +291,7 @@ One native main window and one React state tree serve the widget, full applicati
 
 ## Verification & roadmap
 
-The project report records 73 passing frontend tests across six suites during the redesign, plus 21 additional MyFocus Alive frontend tests and four Windows-native tests. It records successful frontend and locked Rust checks and x64 installer builds. Core workflows were exercised in an isolated Windows test profile.
+The v0.3.0 release records **94 passing frontend tests across seven suites**, successful TypeScript and Vite builds, a Rust release build, and both Windows x64 installers. Four Windows-native tests cover tooltip edge placement, no-activation styling and cleanup, and Windows icon creation. Native QA also exercised deadline and session rings, hover details, preview isolation, completion feedback, saved preferences, and theme switching. The transparent launcher was inspected over light, dark, and colorful backgrounds. Remaining platform checks are listed below.
 
 Remaining priorities:
 
